@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kibitz — Opening Trainer</title>
+<meta name="description" content="Learn chess openings one variation at a time: watch each line explained, replay it from memory, and punish your opponent's typical mistakes.">
+<meta name="theme-color" content="#131920">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45'%3E%3Crect width='45' height='45' rx='8' fill='%23131920'/%3E%3Cg fill='%23CE9B45' stroke='%23CE9B45' stroke-linejoin='round'%3E%3Cpath d='M28.5 7C23 3.5 16.5 6.5 14.5 12l-3 7.5c-.9 1.9.4 3.9 2.5 3.9h2.6l2-3 3.4-1.4c-1.4 3.4-3 6-5 9.1-.9 1.4-1.5 2.7-1.5 4h17.5C33.6 20 32.6 11 28.5 7z'/%3E%3Cpath d='M11.5 32h22l3.5 8h-29z'/%3E%3C/g%3E%3Ccircle cx='17.6' cy='13.6' r='1.3' fill='%23131920'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#131920; --panel:#1A222A; --panel2:#202B34; --line:#2B3843; --line-soft:#232F39;
@@ -1182,7 +1186,7 @@ var BOOK = [
     {id:"it-evans-dec",name:"Evans Gambit Declined",eco:"C51",v:"=",
      gist:"Black simply retreats. Safe, and it takes the sting out of the gambit — but White gains queenside space for free.",
      moves:"e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bb6 a4 a6 Nc3 Nf6 Nd5 Nxd5 exd5 Nd4 Nxd4 Bxd4 Ra3 O-O",
-     notes:{7:"Declining. The bishop keeps the diagonal and Black avoids all the theory.",8:"a4 gains space and threatens a5 trapping the bishop, so Black must respond.",9:"Necessary. Now a5 can always be met by ...Ba7.",16:"The rook lift — an unusual but standard idea in this structure, heading for the kingside via g3 or e3."}},
+     notes:{7:"Declining. The bishop keeps the diagonal and Black avoids all the theory.",8:"a4 gains space and threatens a5 trapping the bishop, so Black must respond.",9:"Necessary. Now a5 can always be met by ...Ba7.",18:"The rook lift — an unusual but standard idea in this structure, heading for the kingside via g3 or e3."}},
 
     {id:"it-maxlange",name:"Max Lange Attack",eco:"C55",v:"∞",
      gist:"One of the most forcing lines in chess: from move seven both sides are playing only-moves.",
@@ -1247,7 +1251,7 @@ var BOOK = [
     {name:"Blackburne Shilling Gambit",kind:"forced",pre:"e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5",bad:"Nxf7",
      why:"Grabbing e5 is playable, but only if White then keeps his head. The queen sortie hits the knight and g2 at once, and the natural fork on f7 loses to mate in four: the queen infiltrates on g2, the rook is deflected, and the knight on d4 delivers mate on f3. Blackburne is said to have won shillings from London amateurs with exactly this.",
      pun:"Qxg2 Rf1 Qxe4+ Be2 Nf3#",
-     best:"Bxf7+",bestWhy:"6.Bxf7+! is the refutation of the whole gambit: after 6...Kd8 7.O-O White is a clean pawn up and the black king is stranded. Better still, decline at move four with 4.c3 or 4.Nxd4."},
+     best:"Bxf7+",bestWhy:"5.Bxf7+! is the refutation of the whole gambit: the king is dragged out with check, and although Black can then take the knight on e5, the stranded king pays for it. Better still, decline at move four with 4.c3 or 4.Nxd4."},
     {name:"Italian Gambit: taking with the knight",kind:"forced",pre:"e4 e5 Nf3 Nc6 Bc4 Bc5 d4",bad:"Nxd4",
      why:"Recapturing with the knight abandons e5 and leaves f7 attacked twice. White wins the pawn back with a fork on the king and rook available in several lines.",
      pun:"Nxe5 Ne6 Bxe6 fxe6 Qh5+ g6",
@@ -1302,7 +1306,7 @@ var BOOK = [
     {id:"ruy-marshall",name:"Marshall Attack",eco:"C89",v:"∞",
      gist:"Black gives a whole pawn for a lasting initiative against h2. A century of analysis has not refuted it.",
      moves:"e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5 exd5 Nxd5 Nxe5 Nxe5 Rxe5 c6 d4 Bd6 Re1 Qh4",
-     notes:{13:"Black castles instead of ...d6, keeping the d-pawn free for a double step.",15:"The Marshall. Frank Marshall unveiled it against Capablanca in 1918 and lost, but the idea outlived the game.",19:"White accepts. Declining with 11.Rxe5 is the main line; 11.d4 or an Anti-Marshall on move eight avoids all of it.",25:"The queen arrives and Black has ...Bg4, ...Rae8 and a permanent initiative for the pawn. Many elite players avoid the whole thing with 8.a4 or 8.h3."}},
+     notes:{13:"Black castles instead of ...d6, keeping the d-pawn free for a double step.",15:"The Marshall. Frank Marshall unveiled it against Capablanca in 1918 and lost, but the idea outlived the game.",16:"White accepts. 9.d4 or 9.d3 would decline, and an Anti-Marshall on move eight avoids the gambit altogether; taking the pawn is the critical test.",25:"The queen arrives and Black has ...Bg4, ...Rae8 and a permanent initiative for the pawn. Many elite players avoid the whole thing with 8.a4 or 8.h3."}},
 
     {id:"ruy-antimarshall",name:"Anti-Marshall (8.a4)",eco:"C88",v:"⩲",
      gist:"White sidesteps the Marshall entirely by hitting b5 before Black can play ...d5.",
@@ -1327,7 +1331,7 @@ var BOOK = [
     {id:"ruy-exchange",name:"Exchange Variation",eco:"C68–C69",v:"=",
      gist:"White cashes in immediately: a healthy kingside majority and a long endgame grind.",
      moves:"e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6 d4 exd4 Nxd4 c5 Nb3 Qxd1 Rxd1 Bd7 Bf4 O-O-O",
-     notes:{5:"Lasker's and later Fischer's choice. White gives up the bishop pair for a structural asset.",7:"Recapturing towards the centre. ...bxc6 would be structurally worse.",8:"Not 5.Nxe5 — 5...Qd4 wins the pawn back with a good game.",9:"Solid and necessary. Black props up e5 and accepts a clumsy kingside.",13:"Gaining space and time, but conceding d5 permanently.",19:"The famous imbalance: White's clean 4-v-3 kingside majority makes a passer, Black's doubled c-pawn majority cannot. Black's answer is to keep pieces on and use the two bishops."}},
+     notes:{6:"Lasker's and later Fischer's choice. White gives up the bishop pair for a structural asset.",7:"Recapturing towards the centre. ...bxc6 would be structurally worse.",8:"Not 5.Nxe5 — 5...Qd4 wins the pawn back with a good game.",9:"Solid and necessary. Black props up e5 and accepts a clumsy kingside.",13:"Gaining space and time, but conceding d5 permanently.",19:"The famous imbalance: White's clean 4-v-3 kingside majority makes a passer, Black's doubled c-pawn majority cannot. Black's answer is to keep pieces on and use the two bishops."}},
 
     {id:"ruy-schliemann",name:"Schliemann (Jaenisch Gambit)",eco:"C63",v:"∞",
      gist:"3...f5 — a King's Gambit in reverse. Objectively suspect, wildly dangerous in practice.",
@@ -1342,7 +1346,7 @@ var BOOK = [
     {id:"ruy-steinitz",name:"Steinitz Defence",eco:"C62",v:"⩲",
      gist:"3...d6, solid and cramped. Steinitz's own defence, largely retired after 1918 for being too passive.",
      moves:"e4 e5 Nf3 Nc6 Bb5 d6 d4 Bd7 Nc3 Nf6 O-O Be7 Re1 exd4 Nxd4 Nxd4 Qxd4 Bxb5 Nxb5 O-O",
-     notes:{5:"The Old Steinitz. Black defends e5 at once and accepts a passive position.",12:"Re1 sets up the Tarrasch Trap: if Black castles now, 9.Bxc6 Bxc6 10.dxe5 wins a pawn because of the pin down the e-file.",13:"So Black must release the tension first. This is the concession the whole variation is built around.",19:"White has more space and easier development. Playable for Black, but the modern preference is the deferred version with 3...a6 4.Ba4 d6."}},
+     notes:{5:"The Old Steinitz. Black defends e5 at once and accepts a passive position.",12:"Re1 sets up the Tarrasch Trap: if Black castles now, 8.Bxc6 Bxc6 9.dxe5 wins a pawn because of the pin down the e-file.",13:"So Black must release the tension first. This is the concession the whole variation is built around.",19:"White has more space and easier development. Playable for Black, but the modern preference is the deferred version with 3...a6 4.Ba4 d6."}},
 
     {id:"ruy-bird",name:"Bird's Defence",eco:"C61",v:"⩲",
      gist:"3...Nd4 challenges the bishop immediately and gives Black a doubled d-pawn that is stronger than it looks.",
@@ -1463,7 +1467,7 @@ var BOOK = [
     {id:"sic-boleslavsky",name:"Boleslavsky Variation",eco:"B58",v:"=",
      gist:"Black plays ...e5 and accepts the d5 hole in return for space and a free game — the idea that made the whole Najdorf structure respectable.",
      moves:"e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Be2 e5 Nb3 Be7 O-O O-O Be3 Be6 f3 a5 a4 Nb4",
-     notes:{11:"Boleslavsky's revolutionary idea from the 1940s: the d5 hole is worth less than the space and activity Black gets.",18:"...a5 is the key follow-up, gaining queenside space and heading for b4.",20:"a4 stops the pawn but concedes b4 permanently.",21:"The knight occupies the hole White just created. A model illustration of how holes work both ways."}},
+     notes:{11:"Boleslavsky's revolutionary idea from the 1940s: the d5 hole is worth less than the space and activity Black gets.",19:"...a5 is the key follow-up, gaining queenside space and heading for b4.",20:"a4 stops the pawn but concedes b4 permanently.",21:"The knight occupies the hole White just created. A model illustration of how holes work both ways."}},
 
     /* ---------- Scheveningen ---------- */
     {id:"sic-keres",name:"Scheveningen: Keres Attack",eco:"B81",v:"⇄",
@@ -1480,7 +1484,7 @@ var BOOK = [
     {id:"sic-sveshnikov",name:"Sveshnikov Main Line",eco:"B33",v:"⇄",
      gist:"Black voluntarily takes a hole on d5 and a doubled f-pawn, and gets ferocious piece activity in return.",
      moves:"e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6 Bg5 a6 Na3 b5 Bxf6 gxf6 Nd5 f5 Bd3 Be6 Qh5 Bg7",
-     notes:{9:"Once considered simply bad — it hangs d5 and d6. Sveshnikov and the Chelyabinsk analysts proved the activity is worth it.",10:"The knight jumps to b5 hitting d6, the immediate justification for White's play.",13:"Kicking the knight to the edge. On a3 it is offside for several moves — Black's compensation begins here.",14:"...b5 gains the queenside space that defines Black's counterplay.",17:"Doubling Black's pawns, but opening the g-file and reinforcing e5.",19:"The thematic break. Black plays for ...f4, ...Bg7 and pressure down the g-file. Carlsen used this in the 2018 World Championship match."}},
+     notes:{9:"Once considered simply bad — it hangs d5 and d6. Sveshnikov and the Chelyabinsk analysts proved the activity is worth it.",10:"The knight jumps to b5 hitting d6, the immediate justification for White's play.",13:"Kicking the knight to the edge. On a3 it is offside for several moves — Black's compensation begins here.",15:"...b5 gains the queenside space that defines Black's counterplay.",17:"Doubling Black's pawns, but opening the g-file and reinforcing e5.",19:"The thematic break. Black plays for ...f4, ...Bg7 and pressure down the g-file. Carlsen used this in the 2018 World Championship match."}},
 
     {id:"sic-sveshnikov-novosibirsk",name:"Sveshnikov: 9.Bxf6 gxf6 10.Nd5 f5 11.c3",eco:"B33",v:"=",
      gist:"White plays the modest c3 to secure d5 and prepare Nc2. The main positional test.",
@@ -1547,7 +1551,7 @@ var BOOK = [
     {id:"sic-smithmorra",name:"Smith–Morra Gambit Accepted",eco:"B21",v:"∞",
      gist:"A pawn for two open files and a huge lead in development. Dangerous below master level, respectable above it.",
      moves:"e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 e6 O-O Nf6 Qe2 Be7 Rd1 e5 Be3 O-O",
-     notes:{2:"The gambit. White offers a pawn to open the c- and d-files.",5:"Accepting is critical. Declining with 3...Nf6 or 3...d3 is a legitimate way to duck the whole thing.",10:"Bc4 and Qe2 with rooks to c1 and d1 is the standard set-up — memorise the scheme, not the moves.",16:"...e5 blunts the pressure on the d-file and secures d4 for a piece.",19:"White has real compensation but no more than that. Black's job is to trade pieces and reach an endgame a pawn up."}},
+     notes:{2:"The gambit. White offers a pawn to open the c- and d-files.",5:"Accepting is critical. Declining with 3...Nf6 or 3...d3 is a legitimate way to duck the whole thing.",10:"Bc4 and Qe2 with rooks to c1 and d1 is the standard set-up — memorise the scheme, not the moves.",17:"...e5 blunts the pressure on the d-file and secures d4 for a piece.",19:"White has real compensation but no more than that. Black's job is to trade pieces and reach an endgame a pawn up."}},
 
     {id:"sic-morra-declined",name:"Smith–Morra Declined (3...Nf6)",eco:"B21",v:"=",
      gist:"Refusing the pawn transposes to a favourable Alapin structure where White's c3 is already committed.",
@@ -1618,7 +1622,7 @@ var BOOK = [
        8:"White develops the queen with tempo, attacking the loose knight on e4 and eyeing f7.",
        10:"Pinning the knight on c6 to the king before it can consolidate.",
        13:"A forcing check that wins back the pawn structure's worth of tempo.",
-       15:"White must block rather than move the king \u2014 g3 covers the check and keeps development on track.",
+       14:"White must block rather than move the king \u2014 g3 covers the check and keeps development on track.",
        17:"Queens come off. The resulting endgame is balanced: Black's extra centre pawn on e4 offsets White's healthier queenside majority."
      }},
     {id:"vi-accepted", name:"Vienna Gambit Accepted", eco:"C25", v:"\u2a72",
@@ -1638,14 +1642,14 @@ var BOOK = [
      gist:"The most famous line in the whole opening. White gives up the exchange for a strong attack and a trapped enemy rook. Published engine analysis calls the final position close to level; a quick check here shows a real, if not fully quantified, edge for White \u2014 either way, the side who has actually studied this line scores far better than the assessment suggests.",
      moves:"e4 e5 Nc3 Nf6 Bc4 Nxe4 Qh5 Nd6 Bb3 Nc6 Nb5 g6 Qf3 f5 Qd5 Qe7 Nxc7+ Kd8 Nxa8 b6",
      notes:{
-       6:"The defining move. White cannot win the piece back immediately \u2014 4.Nxe4 d5 is fine for Black \u2014 so the queen comes out to attack instead.",
+       6:"The defining move. White cannot simply win the pawn back \u2014 4.Nxe4 d5 forks bishop and knight and is fine for Black \u2014 so the queen comes out to attack instead.",
        7:"Double threat: mate on f7 and the loose knight on e4. This is the only move that meets both.",
        8:"Retreating rather than trading; the knight on d6 blocks its own d-pawn but holds everything together.",
-       10:"Threatening Nd6 followed by a fork on c7, forcing Black to react immediately.",
-       11:"Stopping the fork's follow-up and preparing to meet Qf3 with ...f5.",
-       13:"The queen renews the attack on f7 and c7 while Black's last move opened the f-file for a future rook.",
-       15:"White grabs the exchange. Down the exchange, Black gets the bishop pair, a strong centre, and open lines \u2014 real, if unclear, compensation.",
-       19:"The point of the whole line: the queen's rook is trapped on a8, and Black plays ...b6 next intending ...Bb7 to win the misplaced knight back. What happens next \u2014 whether White should simply give the knight back with Nxb6 or try to hang on \u2014 is where the real theoretical debate lives."
+       10:"Threatening Nxd6+: with that knight gone nothing guards f7, and Qxf7 is mate. Black must react at once.",
+       11:"Kicking the queen off the h5\u2013f7 diagonal before Nxd6+ can land, and preparing to meet Qf3 with ...f5.",
+       14:"The queen renews the attack on f7 and c7 while Black's last move opened the f-file for a future rook.",
+       16:"White grabs the exchange. Down the exchange, Black gets the bishop pair, a strong centre, and open lines \u2014 real, if unclear, compensation.",
+       18:"The point of the whole line: once the knight takes on a8 it is trapped there, and Black plays ...b6 next intending ...Bb7 to win it back. What happens next \u2014 whether White should simply give the knight back with Nxb6 or try to hang on \u2014 is where the real theoretical debate lives."
      }},
     {id:"vi-fd-bxf7", name:"Frankenstein\u2013Dracula: 4.Bxf7+!? sideline", eco:"C27", v:"\u2213",
      gist:"An immediate try to win material back looks tempting but is a real mistake: once Black finds the central strike, White is simply worse for having moved the same two pieces twice.",
@@ -1662,11 +1666,11 @@ var BOOK = [
      gist:"White declines the fight entirely. A calm, King's-Indian-Attack-style game with a small, risk-free edge.",
      moves:"e4 e5 Nc3 Nf6 g3 d5 exd5 Nxd5 Bg2 Nb6 Nge2 Nc6 O-O Be7 d3 O-O h3 Be6",
      notes:{
-       5:"The Paulsen Variation. No f4, no early tactics \u2014 White simply develops behind a solid pawn structure.",
-       6:"Black grabs the centre immediately, since White has made no attempt to contest it directly.",
-       9:"The bishop takes the long diagonal, the point of the whole system.",
-       11:"Nge2 rather than Nf3, keeping the f-pawn free for a later f4 if White wants it.",
-       15:"A restrained approach: h3 stops ...Bg4 before continuing with d4 or Re1. The whole line is low-theory and easy to play from general principles."
+       4:"The fianchetto. No f4, no early tactics \u2014 White simply develops behind a solid pawn structure.",
+       5:"Black grabs the centre immediately, since White has made no attempt to contest it directly.",
+       8:"The bishop takes the long diagonal, the point of the whole system.",
+       10:"Nge2 rather than Nf3, keeping the f-pawn free for a later f4 if White wants it.",
+       16:"A restrained approach: h3 stops ...Bg4 before continuing with d4 or Re1. The whole line is low-theory and easy to play from general principles."
      }},
     {id:"vi-anderssen", name:"Vienna: Anderssen Defence (2...Bc5)", eco:"C26", v:"\u2a72",
      gist:"Black develops actively before committing to a knight move, mirroring the Italian Game's ideas one tempo later.",
@@ -1749,7 +1753,7 @@ var BOOK = [
     {id:"kid-exchange",name:"Exchange Variation (7.dxe5)",eco:"E92",v:"=",
      gist:"White trades queens and offers a dry endgame. It is the most common way to be bored into a draw as Black — and the most common way to over-press and lose.",
      moves:"d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 dxe5 dxe5 Qxd8 Rxd8 Bg5 Re8 Nd5 Nxd5 cxd5 c6 Bc4 cxd5 Bxd5 Nd7",
-     notes:{12:"The queenless middlegame. White's hope is that the King's Indian bishop has nothing left to attack.",15:"Losing the right to castle costs Black nothing here — the king is already housed and the rook has an open file.",16:"Pinning nothing in particular, but the bishop eyes e7 and f6.",18:"The outpost. If Black leaves the knight on d5 it will sit there all game.",19:"So it is traded immediately, before White can support it with c4.",25:"Equal. There is a safe draw here and also a long game: both sides have an open file and a slightly loose structure, and the player who understands that better wins."}},
+     notes:{12:"The queenless middlegame. White's hope is that the King's Indian bishop has nothing left to attack.",15:"Losing the right to castle costs Black nothing here — the king is already housed and the rook has an open file.",16:"Pinning nothing in particular, but the bishop eyes e7 and f6.",18:"The outpost. If Black leaves the knight on d5 it will sit there all game.",19:"So it is traded immediately, before it can settle there.",25:"Equal. There is a safe draw here and also a long game: both sides have an open file and a slightly loose structure, and the player who understands that better wins."}},
 
     {id:"kid-samisch-e5",name:"Sämisch: closing the centre",eco:"E89",v:"∞",
      gist:"The Sämisch is the critical test of the whole defence: f3 props up e4 so that White can castle long and attack. Black closes the centre and races towards White's new king.",
@@ -1839,7 +1843,7 @@ var BOOK = [
     {id:"ib-mainline-d4",name:"Main line 4.c3 Nf6 5.d4",eco:"C54",v:"=",
      gist:"White plays the classical d4. Black checks on b4 first, trades into a symmetrical centre and equalises by force.",
      moves:"e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 d5 exd5 Nxd5 Qb3 Nce7 O-O O-O Rfe1 c6",
-     notes:{9:"Taking is correct. The bishop on c5 is attacked, so this is not optional.",11:"The check is the whole point: Black gains the tempo needed to finish developing.",14:"7.Nc3 instead is the Møller Attack — a different lesson, and far sharper.",15:"...d5 at once. In every Italian line, when ...d5 works Black is equal.",18:"Hitting d5 and b7 together, the standard try for an edge.",19:"...Nce7 is the precise square: it holds d5 without blocking anything. This single move is what makes the whole line safe.",23:"...c6 and Black is solid everywhere. A genuine equaliser."}},
+     notes:{9:"Taking is correct. The bishop on c5 is attacked, so this is not optional.",11:"The check is the whole point: Black gains the tempo needed to finish developing.",12:"7.Nc3 instead is the Møller Attack — a different lesson, and far sharper.",15:"...d5 at once. In every Italian line, when ...d5 works Black is equal.",18:"Hitting d5 and b7 together, the standard try for an edge.",19:"...Nce7 is the precise square: it holds d5 without blocking anything. This single move is what makes the whole line safe.",23:"...c6 and Black is solid everywhere. A genuine equaliser."}},
 
     {id:"ib-moller",name:"Defending the Møller Attack",eco:"C54",v:"=",
      gist:"White sacrifices a pawn for a huge lead in development. There is one path through it, and this is it — every move is the only move.",
@@ -2993,7 +2997,7 @@ function resetTo(n){
 function setCoach(lbl,txt,kind,sub,acts,why,phase){
   var c=document.getElementById("coach");
   c.className="coach"+(kind?" "+kind:"");
-  document.getElementById("coachLbl").textContent=lbl;
+  document.getElementById("coachLbl").innerHTML=escMoves(lbl);   // set in capitals: keep moves in their own case
   document.getElementById("coachPhase").textContent=phase||"";
   document.getElementById("coachTxt").innerHTML=txt;
   var s=c.querySelector(".sub");if(s)s.remove();
@@ -3071,7 +3075,7 @@ function startLesson(opId,lineId,phase){
   S.drills=sidelinesFor(op,S.lesson);S.drillIdx=0;S.drillWrong=0;
   S.mode="course"; setModeButtons(); setPrev("");
   if(S.tab==="course"||S.tab==="line"){/*keep*/}else S.tab="course";
-  renderBoard();updateEval();renderRail();revealLesson();
+  renderBoard();updateEval();renderRail();revealLesson();hideTip();
   persist();focusBoard();
   if(S.phase==="side"){beginDrill();return;}
   step();
@@ -3272,6 +3276,7 @@ function promptStudent(){
 }
 function playStudentMove(m,san,shown){
   if(!m)return;
+  var ply=S.path.length,helped=shown||S.hint>0;   // doMove clears the hint
   doMove(m);
   if(S.phase==="learn"){
     var note=noteAt(S.path.length-1);
@@ -3279,9 +3284,17 @@ function playStudentMove(m,san,shown){
     setCoach((shown?"Shown: ":"Good \u2014 ")+san,note?"":"Correct.",shown?null:"ok",null,"",null,phaseLabel());
     var g=S.gen;S.timer=setTimeout(function(){if(g===S.gen)step();},note?1100:700);
   }else{
-    S.right++;
-    setCoach("Correct \u2014 "+san,"",'ok',null,"",null,phaseLabel());
-    var g2=S.gen;S.timer=setTimeout(function(){if(g2===S.gen)step();},450);
+    // A test scores every move once: remembered first time, or missed. A move
+    // that was shown or hinted was not remembered, and one already missed
+    // (wrongMove counted it) does not score again when it is finally played.
+    if(S.missPly!==ply){
+      if(helped){S.wrong++;S.mistakes.push({ply:ply,played:null,want:san});}
+      else S.right++;
+    }
+    setCoach(helped?"Shown: "+san:"Correct \u2014 "+san,
+      helped?"Counted as a miss, so this line comes back for review sooner.":"",
+      helped?null:"ok",null,"",null,phaseLabel());
+    var g2=S.gen;S.timer=setTimeout(function(){if(g2===S.gen)step();},helped?1100:450);
   }
 }
 function wrongMove(m,san){
@@ -3363,7 +3376,7 @@ function finishLesson(){
     else if(pass&&nxt)acts='<button class="mini go" id="aNext">Next: '+esc(nxt.name)+'</button> '+acts;
     setCoach(pass?"Passed \u2014 "+pct+"%":"Not yet \u2014 "+pct+"%",
       pass?("You reproduced <b>"+esc(S.lesson.name)+"</b> from memory."+(nxt?" "+(newGroupNote(nxt)||"Ready for the next variation."):" That was the last variation in this opening."))
-          :("You missed "+S.wrong+" move"+(S.wrong===1?"":"s")+": "+S.mistakes.map(function(x){return moveLabel(x.ply)+" "+x.want+" (you played "+x.played+")";}).join(", ")+"."),
+          :("You missed "+S.wrong+" move"+(S.wrong===1?"":"s")+": "+S.mistakes.map(function(x){return moveLabel(x.ply)+" "+x.want+(x.played?" (you played "+x.played+")":" (shown)");}).join(", ")+"."),
       pass?"ok":"err",null,acts,null,phaseLabel());
     var a;
     if((a=document.getElementById("aNext")))a.onclick=function(){startLesson(S.op.id,nxt.id,"learn");};
@@ -3382,7 +3395,7 @@ function doHint(){
   var want=lessonMoves()[S.path.length];if(!want)return;
   var m=S.pos.moveFromSan(want);if(!m)return;
   S.hint++;S.hintFrom=m.from;S.hintTo=m.to;renderBoard();
-  if(S.hint===1)setCoach("Hint","The piece to move is highlighted.",null,null,
+  if(S.hint===1)setCoach("Hint","The piece to move is highlighted. A hinted move counts as a miss.",null,null,
     '<button class="mini" id="aHint2">Show the square too</button>',null,phaseLabel());
   else setCoach("Hint","The move is <b>"+esc(want)+"</b>.",null,null,"",null,phaseLabel());
   var h=document.getElementById("aHint2");if(h)h.onclick=doHint;
@@ -3655,22 +3668,12 @@ function renderCourse(){
          '<span class="w">'+esc(r.why)+(missTxt?' · '+missTxt:'')+'</span></button>';
     });
   }
-  h+='<div class="h">Choose an opening</div>';
-  BOOK.forEach(function(op){
-    var list=lessonList(op),done=0;
-    list.forEach(function(l){if(prog(l.id).test>=80)done++;});
-    var pct2=list.length?Math.round(100*done/list.length):0;
-    h+='<button class="pick" data-op="'+op.id+'"'+(S.op&&S.op.id===op.id?' aria-current="true"':'')+'>'+
-       '<div class="nm">'+esc(op.name)+'</div><div class="mv">'+esc(op.opener)+'</div>'+
-       '<div class="st">you play '+(op.side==="black"?"Black":"White")+' \u00b7 '+list.length+' lessons \u00b7 '+done+' passed</div>'+
-       '<div class="barwrap"><i style="width:'+pct2+'%"></i></div></button>';
-  });
-  h+='<div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--ink3);margin:4px 0 2px">'+
-     'progress '+Store.label()+'</div>';
+  // the opening being studied comes before the catalogue: on a wide screen the
+  // list of seven openings used to push its lessons below the bottom of the rail
   if(S.op){
     var op=S.op,list=lessonList(op),done=0;
     list.forEach(function(l){if(prog(l.id).test>=80)done++;});
-    h+='<div class="h">'+esc(op.name)+' \u2014 lessons</div>';
+    h+='<div class="h">'+escMoves(op.name)+' \u2014 lessons</div>';
     h+='<div class="progwrap"><i style="width:'+Math.round(100*done/list.length)+'%"></i></div>';
     if(op._groups){
       h+='<div class="split">Grouped by '+escMoves(op._groupBy)+'</div>';
@@ -3691,8 +3694,20 @@ function renderCourse(){
         h+='</div>';
       });
     }else list.forEach(function(l,i){h+=lessonRow(op,l,i===0?"MAIN":String(i+1),null);});
-    h+='<div style="margin-top:14px"><button class="mini" id="aReset">Reset all progress</button></div>';
   }
+  h+='<div class="h">'+(S.op?"Switch opening":"Choose an opening")+'</div>';
+  BOOK.forEach(function(o){
+    var ol=lessonList(o),od=0;
+    ol.forEach(function(l){if(prog(l.id).test>=80)od++;});
+    var pct2=ol.length?Math.round(100*od/ol.length):0;
+    h+='<button class="pick" data-op="'+o.id+'"'+(S.op&&S.op.id===o.id?' aria-current="true"':'')+'>'+
+       '<div class="nm">'+esc(o.name)+'</div><div class="mv">'+esc(o.opener)+'</div>'+
+       '<div class="st">you play '+(o.side==="black"?"Black":"White")+' · '+ol.length+' lessons · '+od+' passed</div>'+
+       '<div class="barwrap"><i style="width:'+pct2+'%"></i></div></button>';
+  });
+  h+='<div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--ink3);margin:4px 0 2px">'+
+     'progress '+Store.label()+'</div>';
+  if(S.op)h+='<div style="margin-top:14px"><button class="mini" id="aReset">Reset all progress</button></div>';
   pane.innerHTML=h;
   var rb=document.getElementById("aReset");
   if(rb)rb.onclick=function(){
@@ -3725,7 +3740,7 @@ function renderLine(){
   h+='</div>';
   if(S.mode==="course"&&S.lesson){
     var mv=lessonMoves();
-    h+='<div class="h">'+esc(S.lesson.name)+'</div>';
+    h+='<div class="h">'+escMoves(S.lesson.name)+'</div>';
     if(hide)h+='<div class="empty">Hidden during the test.</div>';
     else{
       h+='<div class="score">';
@@ -3758,7 +3773,7 @@ function renderIdeas(){
   h+='<div class="h">The opening</div><p style="font-family:var(--serif);font-size:15px">'+esc(o.summary)+'</p>';
   var lg=S.lesson&&S.lesson._group;
   if(lg&&lg.gist)h+='<div class="h">'+escMoves(lg.label+' · '+lg.name)+'</div><p style="font-size:13px;color:var(--ink2)">'+esc(lg.gist)+'</p>';
-  if(S.lesson)h+='<div class="h">'+esc(S.lesson.name)+' <span style="color:var(--ink3)">'+esc(S.lesson.eco)+' '+S.lesson.v+'</span></div><p style="font-size:13px;color:var(--ink2)">'+esc(S.lesson.gist)+'</p>';
+  if(S.lesson)h+='<div class="h">'+escMoves(S.lesson.name)+' <span style="color:var(--ink3)">'+esc(S.lesson.eco)+' '+S.lesson.v+'</span></div><p style="font-size:13px;color:var(--ink2)">'+esc(S.lesson.gist)+'</p>';
   h+='<div class="h">Key ideas</div><ul class="ideas">';
   o.ideas.forEach(function(x){h+='<li>'+esc(x)+'</li>';});h+='</ul>';
   h+='<div class="h">Plans</div><dl class="kv"><dt>Structure</dt><dd>'+esc(o.structure)+'</dd>'+
@@ -3999,6 +4014,12 @@ document.addEventListener("touchstart",function(e){
   tip.style.left=Math.min(window.innerWidth-300,Math.max(8,r.left))+"px";
   tip.style.top=Math.max(8,r.top-8-tip.getBoundingClientRect().height)+"px";
 },{passive:true});
+/* A tip is placed against its row when it opens, so once the page or the rail
+   scrolls it points at nothing; and starting a lesson takes a phone to the
+   board, where a tip left open would cover the pieces. */
+function hideTip(){tip.classList.remove("on");tipPinnedEl=null;}
+window.addEventListener("scroll",hideTip,{passive:true});
+pane.addEventListener("scroll",hideTip,{passive:true});
 
 /* boot */
 setModeButtons();renderBoard();renderRail();
