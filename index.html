@@ -163,6 +163,26 @@ header.top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-bot
 .pip.now{border-color:var(--brass);color:var(--brass);background:var(--brass-dim)}
 .progwrap{height:4px;background:var(--line);margin:8px 0 14px}
 .progwrap i{display:block;height:100%;background:var(--teal)}
+/* lesson groups: an opening's lessons filed under the move that splits it */
+.split{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin:-6px 0 10px}
+.fam{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink3);margin:14px 0 6px}
+.fam::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.grp{width:100%;display:flex;align-items:center;gap:9px;padding:8px 10px;margin-bottom:4px;text-align:left;
+  border:1px solid var(--line);background:var(--panel2);transition:.13s}
+.grp:hover{border-color:var(--brass-line)}
+.grp.cur{border-left:2px solid var(--brass)}
+.grp .chev{flex:none;width:0;height:0;border-left:5px solid var(--ink3);border-top:4px solid transparent;
+  border-bottom:4px solid transparent;transition:transform .15s}
+.grp[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.grp .gm{flex:none;min-width:58px;font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--brass)}
+.grp .gn{flex:1;min-width:0;font-family:var(--serif);font-size:15px}
+.grp .gc{flex:none;font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.grp .gc.all{color:var(--teal)}
+.grp-body{margin:2px 0 12px 8px}
+.grp-body[hidden]{display:none}
+.gist{margin:2px 0 8px 9px;font-family:var(--serif);font-style:italic;font-size:13px;line-height:1.5;color:var(--ink2)}
+.lesson .t small .pth{color:var(--ink2)}
 .card{border:1px solid var(--brass-line);background:var(--brass-dim);padding:13px;margin-bottom:14px}
 .card h3{font-family:var(--serif);font-size:16px;margin:0 0 6px}
 .card.warn{border-color:var(--rose);background:var(--rose-dim)} .card.warn h3{color:var(--rose)}
@@ -232,6 +252,7 @@ footer a{color:var(--ink2)}
   .btn{padding:12px 15px;font-size:13.5px}
   .mini{padding:10px 14px;font-size:12.5px}
   .tabs button{padding:14px 4px;font-size:11px}
+  .grp{padding:12px 10px}
   .sel-lvl{padding:12px 8px;font-size:13px}
   #eng-badge{font-size:11px}
   .brand .tag{font-size:11px}
@@ -2267,6 +2288,35 @@ kid:[
 
 </script>
 <script>
+/* How each opening's lessons are filed: under the move that splits the
+   opening, so a student can find every lesson for the reply in front of them.
+     by    : what the split is, shown above the list
+     at    : the moves that define the group; a lesson goes to the group
+             whose `at` is the longest prefix of its moves
+     next  : optional order for the move straight after `at` (otherwise the
+             order the lessons are written in)
+     label : optional heading; defaults to the last move of `at`, numbered
+     fam   : optional divider for runs of related groups
+   Inside a group the lessons are sorted as a move tree, so lines that share
+   moves sit together. Openings missing here keep a flat list. */
+var GROUPS = {
+italian:{by:"Black's third move",groups:[
+  {at:"e4 e5 Nf3 Nc6 Bc4 Bc5",name:"Giuoco Piano",next:["c3","d3","b4","d4","O-O","Nc3"],
+   gist:"Black mirrors the bishop and covers d4. White builds slowly with c3 and d3, strikes at once with 5.d4, or gambits a pawn with 4.b4."},
+  {at:"e4 e5 Nf3 Nc6 Bc4 Nf6",name:"Two Knights Defence",
+   gist:"Black counterattacks e4 instead of guarding f7. 4.Ng5 goes straight for f7, 4.d3 keeps the game quiet, and 4.d4 opens the centre."},
+  {at:"e4 e5 Nf3 Nc6 Bc4 d6",name:"Semi-Italian",
+   gist:"Black props up e5 before developing. Solid but passive — White takes the centre with d4 and keeps more space."},
+  {at:"e4 e5 Nf3 Nc6 Bc4 Be7",name:"Hungarian Defence",
+   gist:"3...Be7 rules out every tactic on f7 at the cost of a passive bishop. White grabs the centre with 4.d4."},
+  {at:"e4 e5 Nf3 Nc6 Bc4 Nd4",name:"Blackburne Shilling Gambit",
+   gist:"More trap than defence: 4.Nxe5 Qg5 is exactly the fight Black wants. Trade on d4 instead and White is simply better."}
+]}
+};
+
+
+</script>
+<script>
 (function(){
 "use strict";
 var E=Engine;
@@ -2469,6 +2519,107 @@ function sidelinesFor(op,lesson){
 }
 
 /* ============================================================
+   Lesson groups. GROUPS says which move splits an opening (for the
+   Italian, Black's third); everything else is worked out from the
+   moves, so a lesson added later files itself.
+   ============================================================ */
+function toks(s){return s.trim().split(/\s+/);}
+// "4.c3 Nf6 5.d3", or "4...Nf6 5.d3" for a run that starts on Black's move
+function fmtRun(t,from){
+  return t.map(function(s,k){
+    var i=from+k;
+    return i%2===0?(i/2+1)+"."+s:(k===0?moveLabel(i)+s:s);
+  }).join(" ");
+}
+var PATH_MAX=10;   // a longer path keeps its first and last four moves
+function fmtPath(t,from){
+  if(t.length<=PATH_MAX)return fmtRun(t,from);
+  return fmtRun(t.slice(0,4),from)+" … "+fmtRun(t.slice(-4),from+t.length-4);
+}
+function buildGroups(op,cfg){
+  var groups=cfg.groups.map(function(d){
+    var at=toks(d.at);
+    return {key:d.at,at:at,name:d.name,label:d.label||moveLabel(at.length-1)+at[at.length-1],
+            fam:d.fam||"",gist:d.gist||"",next:d.next||null,lessons:[]};
+  });
+  var rest=null;
+  op.lines.forEach(function(l){
+    var t=toks(l.moves),best=null;
+    groups.forEach(function(g){
+      if(g.at.length>t.length)return;
+      for(var i=0;i<g.at.length;i++)if(g.at[i]!==t[i])return;
+      if(!best||g.at.length>best.at.length)best=g;
+    });
+    // a lesson no group claims is still listed, never lost
+    if(!best){
+      if(!rest)rest={key:"*",at:[],name:"Other lines",label:"—",fam:"",gist:"",next:null,lessons:[]};
+      best=rest;
+    }
+    best.lessons.push(l);
+  });
+  if(rest)groups.push(rest);
+  groups=groups.filter(function(g){return g.lessons.length>0;});
+  groups.forEach(sortGroup);
+  return groups;
+}
+/* Sort a group as a move tree — lines that share moves sit together, each
+   branch in the order its first lesson is written unless `next` says
+   otherwise — and give every lesson the moves that tell it apart. */
+function sortGroup(g){
+  var d0=g.at.length,root={kids:{},order:[],ends:[],n:0};
+  g.lessons.forEach(function(l){
+    var t=toks(l.moves),n=root;root.n++;
+    for(var i=d0;i<t.length;i++){
+      if(!n.kids[t[i]]){n.kids[t[i]]={kids:{},order:[],ends:[],n:0};n.order.push(t[i]);}
+      n=n.kids[t[i]];n.n++;
+    }
+    n.ends.push(l);
+  });
+  if(g.next){
+    var written=root.order.slice();
+    var rank=function(s){var r=g.next.indexOf(s);return r<0?g.next.length+written.indexOf(s):r;};
+    root.order.sort(function(a,b){return rank(a)-rank(b);});
+  }
+  var sorted=[];
+  (function walk(n){
+    n.ends.forEach(function(l){sorted.push(l);});
+    n.order.forEach(function(s){walk(n.kids[s]);});
+  })(root);
+  g.lessons=sorted;
+  sorted.forEach(function(l){
+    var t=toks(l.moves),n=root,end=t.length-1;
+    for(var i=d0;i<t.length;i++){n=n.kids[t[i]];if(n.n===1){end=i;break;}}
+    // from the group's own move to where this lesson leaves the others; the
+    // only lesson in a group gets a short preview of its first moves instead
+    l._path=fmtPath(g.lessons.length===1?t.slice(d0,d0+4):t.slice(d0,end+1),d0);
+    l._group=g;
+  });
+}
+BOOK.forEach(function(op){
+  var cfg=(typeof GROUPS!=="undefined")&&GROUPS[op.id];
+  op._groups=cfg?buildGroups(op,cfg):null;
+  op._groupBy=cfg?cfg.by:"";
+  // the course runs through the lessons in the order they are listed
+  op._order=op._groups?[].concat.apply([],op._groups.map(function(g){return g.lessons;})):op.lines;
+});
+/* Openings with more lessons than this show only the group you are working
+   in until another is opened; smaller ones show every group. */
+var FOLD_OVER=14;
+function groupKey(op,g){return op.id+"|"+g.key;}
+function groupIsOpen(op,g){
+  var k=groupKey(op,g);
+  if(Object.prototype.hasOwnProperty.call(S.groupOpen,k))return S.groupOpen[k];
+  return op._order.length<=FOLD_OVER||!!(S.lesson&&S.lesson._group===g);
+}
+/* When the next lesson starts a new group the student is moving on to a
+   different reply, not just another variation — so say so. */
+function newGroupNote(nxt){
+  var g=nxt&&nxt._group;
+  if(!g||!S.lesson||!S.lesson._group||S.lesson._group===g)return "";
+  return "Next up is a new group — <b>"+esc(g.label)+"</b>: "+esc(g.name)+".";
+}
+
+/* ============================================================
    State
    ============================================================ */
 var S={
@@ -2482,6 +2633,7 @@ var S={
   missPly:-1, missCount:0,      // tries at the current ply, so a test can withhold the answer once
   drills:[], drillIdx:0, drillSeq:[], drillStep:0, drillWrong:0,
   busy:false, gen:0, timer:null, engineInfo:null, progress:{}, lastEval:0,
+  groupOpen:{},          // lesson groups the student has opened or closed by hand
   // stepping back through the moves played so far. -1 means "at the live
   // position"; otherwise the number of plies the board is showing. The line
   // itself is untouched, so Forward always walks back to where you were.
@@ -2781,7 +2933,7 @@ function phaseLabel(){
    Course flow: main line first, then one variation at a time,
    each taught (learn) and then examined (test).
    ============================================================ */
-function lessonList(op){return op.lines;}
+function lessonList(op){return op._order||op.lines;}
 function startOpening(opId){
   var op=null;BOOK.forEach(function(o){if(o.id===opId)op=o;});
   if(!op)return;
@@ -2800,6 +2952,8 @@ function startLesson(opId,lineId,phase){
   if(!op)return;
   S.gen++; if(S.timer){clearTimeout(S.timer);S.timer=null;} S.busy=false; cancelDiagnosis(); exitReview();
   S.op=op; S.lesson=op._byId[lineId]; S.phase=phase||"learn";
+  // a lesson that starts is shown, even in a group folded away earlier
+  if(S.lesson&&S.lesson._group)delete S.groupOpen[groupKey(op,S.lesson._group)];
   S.student=op.side==="black"?"black":"white";
   S.orient=S.student;
   S.pos=new E.Position(); S.path=[]; S.node=op._tree;
@@ -2809,10 +2963,20 @@ function startLesson(opId,lineId,phase){
   S.drills=sidelinesFor(op,S.lesson);S.drillIdx=0;S.drillWrong=0;
   S.mode="course"; setModeButtons(); setPrev("");
   if(S.tab==="course"||S.tab==="line"){/*keep*/}else S.tab="course";
-  renderBoard();updateEval();renderRail();
+  renderBoard();updateEval();renderRail();revealLesson();
   persist();focusBoard();
   if(S.phase==="side"){beginDrill();return;}
   step();
+}
+/* Keep the lesson that just started in sight in the rail's own scroll box:
+   folding the group you left can shrink the list above it. On a phone the
+   pane does not scroll, and focusBoard() looks after the page. */
+function revealLesson(){
+  if(S.tab!=="course")return;
+  var row=pane.querySelector('.lesson[aria-current="true"]');
+  if(!row||pane.scrollHeight<=pane.clientHeight)return;
+  var pr=pane.getBoundingClientRect(),rr=row.getBoundingClientRect();
+  if(rr.top<pr.top||rr.bottom>pr.bottom)pane.scrollTop+=rr.top-pr.top-Math.round(pr.height/3);
 }
 /* On a phone the lesson list sits a screenful below the board, so starting a
    lesson from it used to look as if nothing had happened. Bring the board back
@@ -2940,7 +3104,7 @@ function finishDrills(){
   var nxt=nextLesson();
   setCoach("Sidelines complete",
     "You have punished every drilled mistake in <b>"+esc(S.lesson.name)+"</b>."+
-    (nxt?" That completes this variation.":" That was the last variation."),"ok",null,
+    (nxt?" That completes this variation."+(newGroupNote(nxt)?" "+newGroupNote(nxt):""):" That was the last variation."),"ok",null,
     (nxt?'<button class="mini go" id="aNext3">Next: '+esc(nxt.name)+'</button> ':'')+
     '<button class="mini" id="aAgain3">Run the sidelines again</button>',null,"");
   var n=document.getElementById("aNext3");
@@ -3090,7 +3254,7 @@ function finishLesson(){
     if(pass&&sl.length)acts='<button class="mini go" id="aSide">Punish their mistakes ('+sl.length+')</button> '+acts;
     else if(pass&&nxt)acts='<button class="mini go" id="aNext">Next: '+esc(nxt.name)+'</button> '+acts;
     setCoach(pass?"Passed \u2014 "+pct+"%":"Not yet \u2014 "+pct+"%",
-      pass?("You reproduced <b>"+esc(S.lesson.name)+"</b> from memory."+(nxt?" Ready for the next variation.":" That was the last variation in this opening."))
+      pass?("You reproduced <b>"+esc(S.lesson.name)+"</b> from memory."+(nxt?" "+(newGroupNote(nxt)||"Ready for the next variation."):" That was the last variation in this opening."))
           :("You missed "+S.wrong+" move"+(S.wrong===1?"":"s")+": "+S.mistakes.map(function(x){return moveLabel(x.ply)+" "+x.want+" (you played "+x.played+")";}).join(", ")+"."),
       pass?"ok":"err",null,acts,null,phaseLabel());
     var a;
@@ -3348,6 +3512,19 @@ function renderRail(){
   else if(S.tab==="ideas")renderIdeas();
   else renderEngine();
 }
+function lessonRow(op,l,num,path){
+  var p=prog(l.id),cur=S.lesson&&S.lesson.id===l.id;
+  return '<button class="lesson" data-lesson="'+l.id+'"'+(cur?' aria-current="true"':'')+
+     ' data-tip="'+esc(l.gist)+'" data-tiptitle="'+esc(l.name)+'">'+
+     '<span class="n">'+num+'</span>'+
+     '<span class="t">'+esc(l.name)+'<small>'+
+     (path?'<span class="pth">'+esc(path)+'</span> · '+esc(l.eco)+' '+esc(l.v):esc(l.eco)+' · '+esc(l.v))+
+     '</small></span>'+
+     '<span class="pips"><span class="pip '+(p.learn?"done":(cur&&S.phase==="learn"?"now":""))+'">L</span>'+
+     '<span class="pip '+(p.test>=80?"done":(cur&&S.phase==="test"?"now":""))+'">T</span>'+
+     (sidelinesFor(op,l).length?'<span class="pip '+(p.side?"done":(cur&&S.phase==="side"?"now":""))+'">S</span>':'')+
+     '</span></button>';
+}
 function renderCourse(){
   var h="";
   var totalLessons=0, totalDone=0;
@@ -3365,7 +3542,8 @@ function renderCourse(){
     q.forEach(function(r){
       var missTxt=r.p.miss.length?('missed '+r.p.miss.slice(0,2).map(function(m){return esc(m.want);}).join(', ')):'';
       h+='<button class="rev" data-review="'+r.line.id+'">'+
-         '<span class="t">'+esc(r.line.name)+'<small>'+esc(r.op.name)+'</small></span>'+
+         '<span class="t">'+esc(r.line.name)+'<small>'+esc(r.op.name)+
+         (r.line._group?' · '+esc(r.line._group.label):'')+'</small></span>'+
          '<span class="w">'+esc(r.why)+(missTxt?' · '+missTxt:'')+'</span></button>';
     });
   }
@@ -3382,21 +3560,29 @@ function renderCourse(){
   h+='<div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--ink3);margin:4px 0 2px">'+
      'progress '+Store.label()+'</div>';
   if(S.op){
-    var list=lessonList(S.op),done=0;
+    var op=S.op,list=lessonList(op),done=0;
     list.forEach(function(l){if(prog(l.id).test>=80)done++;});
-    h+='<div class="h">'+esc(S.op.name)+' \u2014 lessons</div>';
+    h+='<div class="h">'+esc(op.name)+' \u2014 lessons</div>';
     h+='<div class="progwrap"><i style="width:'+Math.round(100*done/list.length)+'%"></i></div>';
-    list.forEach(function(l,i){
-      var p=prog(l.id),cur=S.lesson&&S.lesson.id===l.id;
-      h+='<button class="lesson" data-lesson="'+l.id+'"'+(cur?' aria-current="true"':'')+
-         ' data-tip="'+esc(l.gist)+'" data-tiptitle="'+esc(l.name)+'">'+
-         '<span class="n">'+(i===0?"MAIN":String(i+1))+'</span>'+
-         '<span class="t">'+esc(l.name)+'<small>'+esc(l.eco)+' \u00b7 '+l.v+'</small></span>'+
-         '<span class="pips"><span class="pip '+(p.learn?"done":(cur&&S.phase==="learn"?"now":""))+'">L</span>'+
-         '<span class="pip '+(p.test>=80?"done":(cur&&S.phase==="test"?"now":""))+'">T</span>'+
-         (sidelinesFor(S.op,l).length?'<span class="pip '+(p.side?"done":(cur&&S.phase==="side"?"now":""))+'">S</span>':'')+
-         '</span></button>';
-    });
+    if(op._groups){
+      h+='<div class="split">Grouped by '+esc(op._groupBy)+'</div>';
+      var fam=null;
+      op._groups.forEach(function(g,gi){
+        if(g.fam&&g.fam!==fam){fam=g.fam;h+='<div class="fam">'+esc(fam)+'</div>';}
+        var gdone=0;g.lessons.forEach(function(l){if(prog(l.id).test>=80)gdone++;});
+        var open=groupIsOpen(op,g),bid="grp-"+op.id+"-"+gi;
+        h+='<button class="grp'+(S.lesson&&S.lesson._group===g?' cur':'')+'" data-group="'+gi+'"'+
+           ' aria-expanded="'+open+'" aria-controls="'+bid+'">'+
+           '<span class="chev" aria-hidden="true"></span>'+
+           '<span class="gm">'+esc(g.label)+'</span><span class="gn">'+esc(g.name)+'</span>'+
+           '<span class="gc'+(gdone===g.lessons.length?' all':'')+'" title="'+gdone+' of '+g.lessons.length+' passed">'+
+           gdone+'/'+g.lessons.length+'</span></button>';
+        h+='<div class="grp-body" id="'+bid+'"'+(open?'':' hidden')+'>'+
+           (g.gist?'<p class="gist">'+esc(g.gist)+'</p>':'');
+        g.lessons.forEach(function(l,i){h+=lessonRow(op,l,String(i+1),l._path);});
+        h+='</div>';
+      });
+    }else list.forEach(function(l,i){h+=lessonRow(op,l,i===0?"MAIN":String(i+1),null);});
     h+='<div style="margin-top:14px"><button class="mini" id="aReset">Reset all progress</button></div>';
   }
   pane.innerHTML=h;
@@ -3462,6 +3648,8 @@ function renderIdeas(){
   if(!S.op){pane.innerHTML='<div class="empty">Pick an opening on the Course tab.</div>';return;}
   var o=S.op,h="";
   h+='<div class="h">The opening</div><p style="font-family:var(--serif);font-size:15px">'+esc(o.summary)+'</p>';
+  var lg=S.lesson&&S.lesson._group;
+  if(lg&&lg.gist)h+='<div class="h">'+esc(lg.label)+' · '+esc(lg.name)+'</div><p style="font-size:13px;color:var(--ink2)">'+esc(lg.gist)+'</p>';
   if(S.lesson)h+='<div class="h">'+esc(S.lesson.name)+' <span style="color:var(--ink3)">'+esc(S.lesson.eco)+' '+S.lesson.v+'</span></div><p style="font-size:13px;color:var(--ink2)">'+esc(S.lesson.gist)+'</p>';
   h+='<div class="h">Key ideas</div><ul class="ideas">';
   o.ideas.forEach(function(x){h+='<li>'+esc(x)+'</li>';});h+='</ul>';
@@ -3522,6 +3710,18 @@ pane.addEventListener("click",function(ev){
   }
   var p=ev.target.closest("[data-op]");
   if(p){startOpening(p.getAttribute("data-op"));return;}
+  var gb=ev.target.closest("[data-group]");
+  if(gb){
+    var grp=S.op&&S.op._groups&&S.op._groups[+gb.getAttribute("data-group")];
+    if(!grp)return;
+    // folded in place, without a re-render, so the list does not jump
+    var open=gb.getAttribute("aria-expanded")!=="true";
+    S.groupOpen[groupKey(S.op,grp)]=open;
+    gb.setAttribute("aria-expanded",open?"true":"false");
+    var body=document.getElementById(gb.getAttribute("aria-controls"));
+    if(body)body.hidden=!open;
+    return;
+  }
   var l=ev.target.closest("[data-lesson]");
   if(l){var id=l.getAttribute("data-lesson"),pr=prog(id);
     var ph=!pr.learn?"learn":(pr.test<80?"test":(sidelinesFor(S.op,S.op._byId[id]).length&&!pr.side?"side":"learn"));
