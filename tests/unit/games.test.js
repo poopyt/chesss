@@ -17,7 +17,9 @@ import {
 import { bookMoves, buildRepertoire } from "../../src/games/repertoire.js";
 import { analyseGame, createInterner } from "../../src/games/analyse.js";
 import { aggregate, DEFAULT_FILTER, matches, recommendations } from "../../src/games/aggregate.js";
-import { describeMark, judgeReview, reviewPlan, classify } from "../../src/games/review.js";
+import { describeMark, judgeReview, missedPunishment, reviewPlan, classify } from "../../src/games/review.js";
+import { missedPunishments, personalDrill } from "../../src/games/drills.js";
+import { mainLine } from "../../src/course/drills.js";
 import { deserialize, serialize } from "../../src/games/state.js";
 import { API, USER, buildArchive, makeGame, SPECS } from "../fixtures/chesscom.js";
 
@@ -355,5 +357,44 @@ describe("saving", () => {
     expect(back.done).toEqual({});
     expect(back.eng).toEqual({ k: 10 });
     expect(deserialize(null)).toBeNull();
+  });
+});
+
+describe("opponent mistakes and personal drills", () => {
+  it("records the opponent's mistakes and what the reply made of them", () => {
+    const g = gameOf("e4 e5 Nf3 Nc6 Bc4 Bc5 a3 Nf6 d3 Qe7 Nc3 a6", "w", 1, { id: "pd" });
+    g._a = analyseGame(g, ctx);
+    const plan = reviewPlan(g, g._a, ctx.rep);
+    expect(plan.opp).toEqual([7, 9, 11].filter((p) => p < 12));
+    // 5...Qe7 (ply 9) throws the game away; 6.Nc3 (ply 10) gives most of it back
+    const cps = { 6: 30, 7: 20, 8: 20, 9: 30, 10: 450, 11: 60, 12: 70 };
+    const evals = new Map(Object.entries(cps).map(([k, cp]) => [+k, { cp, best: k === "10" ? "f3g5" : "" }]));
+    const rv = judgeReview(g, plan, evals);
+    expect(rv.o).toHaveLength(1);
+    expect(rv.o[0][0]).toBe(9);
+    expect(missedPunishment(rv.o[0])).toBe(true);
+    g.rv = rv;
+    const missed = missedPunishments([g]);
+    expect(missed).toHaveLength(1);
+    const d = personalDrill(missed[0]);
+    expect(d).toMatchObject({ source: "game", type: "punish", bad: "Qe7", id: "game:pd:9" });
+    expect(d.pre).toHaveLength(9);
+    expect(mainLine(d.tree)).toEqual(["Ng5"]);
+    expect(d.why).toMatch(/gave back/);
+  });
+
+  it("does not count a mistake you punished", () => {
+    expect(missedPunishment([9, 40, 5, "x"])).toBe(false);
+    expect(missedPunishment([9, 40, 25, "x"])).toBe(true);
+    expect(missedPunishment([9, 22, 8, "x"])).toBe(false);
+  });
+
+  it("collects missed punishments in the statistics", () => {
+    const g = gameOf("e4 e5 Nf3 Nc6 Bc4 Bc5 a3 Nf6 d3 Qe7 Nc3 a6", "w", 1, { id: "pd2" });
+    g._a = analyseGame(g, ctx);
+    g.rv = { v: 1, s: 6, to: 12, e: 40, m: [], o: [[9, 35, 30, "f3g5"]] };
+    const st = aggregate([g]);
+    expect(st.oppMistakes).toBe(1);
+    expect(st.missed).toHaveLength(1);
   });
 });

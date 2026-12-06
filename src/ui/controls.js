@@ -5,10 +5,11 @@ import * as E from "../engine/index.js";
 import { gameCoach } from "../games/actions.js";
 import { boardCoach } from "./explorer.js";
 import { S } from "../state.js";
-import { doMove, enterReview, exitReview, loadLine, renderBoard, reviewing, updateEval } from "./board.js";
+import { doMove, enterReview, exitReview, loadLine, renderBoard, revealMove, reviewing, updateEval } from "./board.js";
 import { phaseLabel, setCoach, setPrev } from "./coach.js";
 import { cancelDiagnosis } from "./diagnosis.js";
-import { drillCorrect, promptDrill, revealMove, showDrillMove } from "./drills.js";
+import { drillForward, drillResume, drillShowMe } from "./drills.js";
+import { surpriseActive } from "./surprise.js";
 import { exploreCoach } from "./interaction.js";
 import {
   doHint,
@@ -84,11 +85,11 @@ export function setMode(m) {
 /* "Show me": reveal the move the lesson wants, without playing it. */
 function showMove() {
   if (reviewing()) return; // the review panel offers the way back to the position
-  if (S.mode !== "course" || !S.lesson || S.finished) return;
-  if (S.phase === "side") {
-    showDrillMove();
+  if (S.mode === "course" && S.phase === "side") {
+    drillShowMe();
     return;
   }
+  if (S.mode !== "course" || !S.lesson || S.finished || surpriseActive()) return;
   if (!studentToMove()) return;
   const want = lessonMoves()[S.path.length];
   if (!want) {
@@ -200,13 +201,13 @@ export function resumeLive() {
     );
     return;
   }
+  if (S.phase === "side") {
+    drillResume();
+    return;
+  }
   if (!S.lesson) return;
   if (S.finished) {
     setCoach("End of the line", "You are back at the final position.", "ok", null, "", null, phaseLabel());
-    return;
-  }
-  if (S.phase === "side") {
-    if (S.drillStep < S.drillSeq.length) promptDrill();
     return;
   }
   if (studentToMove()) {
@@ -233,9 +234,7 @@ function forward() {
   }
   if (S.mode === "course") {
     if (S.phase === "side") {
-      const sn = S.drillSeq[S.drillStep],
-        mm = sn ? S.pos.moveFromSan(sn) : null;
-      if (mm) drillCorrect(mm, sn, true);
+      drillForward();
       return;
     }
     if (!studentToMove() || S.finished) return;

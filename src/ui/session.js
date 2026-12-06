@@ -12,6 +12,7 @@ export function persist() {
   Store.save({
     v: 1,
     progress: S.progress,
+    drills: S.drillProgress,
     last: S.op ? { op: S.op.id, lesson: S.lesson ? S.lesson.id : null, phase: S.phase } : null,
   });
 }
@@ -22,6 +23,7 @@ export function restore() {
       return;
     }
     if (data.progress && typeof data.progress === "object") S.progress = data.progress;
+    if (data.drills && typeof data.drills === "object") S.drillProgress = data.drills;
     S.saved = data.last || null;
     renderRail();
     if (S.saved && S.saved.op && !S.op) offerResume();

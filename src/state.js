@@ -27,11 +27,9 @@ export const S = {
   arrowBad: null, // the move played instead, drawn in red beside it
   missPly: -1,
   missCount: 0, // tries at the current ply, so a test can withhold the answer once
-  drills: [],
-  drillIdx: 0,
-  drillSeq: [],
-  drillStep: 0,
-  drillWrong: 0,
+  drill: null, // the drill session under way (see ui/drills.js)
+  surprise: null, // a mistake the opponent will make in this test (see ui/surprise.js)
+  drillProgress: {}, // drill id -> { seen, last, streak, due, n }
   busy: false,
   gen: 0,
   timer: null,

@@ -6,6 +6,7 @@
 export const SIDELINES = {
   italian: [
     {
+      id: "grabbing-the-e4-pawn",
       name: "Grabbing the e4 pawn",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5",
@@ -17,6 +18,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "ignoring-the-threat-with-4-d6",
       name: "Ignoring the threat with 4...d6",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5",
@@ -28,6 +30,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "developing-straight-into-nxf7",
       name: "Developing straight into Nxf7",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5",
@@ -39,17 +42,21 @@ export const SIDELINES = {
     },
 
     {
+      id: "the-premature-queen-sortie",
       name: "The premature queen sortie",
-      kind: "forced",
+      kind: "inaccuracy",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3",
       bad: "Qf6",
       why: "Defending e5 with the queen looks natural and scores well at club level, but it puts the queen on the square the knight wants and hands White a free tempo. d4 opens the centre, e5 then hits the queen, and every White piece improves while Black shuffles her.",
+      caveat:
+        "Stockfish 19 rates 4...Qf6 as costing Black only about 0.4 of a pawn: White gets a pleasant game, not a won one.",
       pun: "d4 exd4 e5 Nxe5 Qe2",
       best: "Nf6",
       bestWhy: "4...Nf6 develops and hits e4 \u2014 the knight, not the queen, belongs on f6.",
     },
 
     {
+      id: "castling-with-a-loose-bishop",
       name: "Castling with a loose bishop",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4",
@@ -61,6 +68,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "the-d4-pawn-that-is-not-hanging",
       name: "The d4 pawn that is not hanging",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4",
@@ -73,44 +81,52 @@ export const SIDELINES = {
   ],
   sicilian: [
     {
+      id: "when-the-fork-trick-actually-works",
       name: "When the fork trick actually works",
-      kind: "forced",
+      kind: "inaccuracy",
       pre: "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
       bad: "c3",
       why: "This is the mirror image of the trap you must avoid. Against 5.Nc3 the capture on e4 loses a piece; but if White plays a quiet move instead and leaves e4 guarded only once, ...Nxe4 is simply a free pawn. The whole skill is checking whether the c3 knight is actually there.",
+      caveat: "Stockfish 19 rates this as worth about 1.1 of a pawn to Black: a real gain, not a decisive one.",
       pun: "Nxe4 Bb5+ Bd7",
       best: "Nc3",
       bestWhy: "White has to play 5.Nc3, the one move that defends e4 a second time.",
     },
 
     {
+      id: "leaving-e4-loose-with-b3",
       name: "Leaving e4 loose with b3",
-      kind: "forced",
+      kind: "inaccuracy",
       pre: "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
       bad: "b3",
       why: "The same idea again, and worth drilling until it is automatic: any fifth move that is not Nc3 leaves the e4 pawn attacked twice and defended once. Take it, meet the check with a piece, and you are a healthy pawn up.",
+      caveat: "Stockfish 19 rates this as worth about 1.2 of a pawn to Black: a real gain, not a decisive one.",
       pun: "Nxe4 Bb5+ Nd7",
       best: "Nc3",
       bestWhy: "Only 5.Nc3 holds the pawn.",
     },
 
     {
+      id: "weakening-with-5-f3",
       name: "Weakening with 5.f3",
-      kind: "positional",
+      kind: "inaccuracy",
       pre: "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
       bad: "f3",
       why: "White wants an English Attack set-up but plays f3 a move too early, before Nc3. Without the knight on c3 the centre is soft, so ...e5 hits the d4 knight with tempo and Black takes a full share of the centre for free.",
+      caveat: "Stockfish 19 rates the difference at about 0.2 of a pawn.",
       pun: "e5 Bb5+ Bd7",
       best: "Nc3",
       bestWhy: "5.Nc3 first; f3 belongs in the position only once the knight defends e4 and covers d5.",
     },
 
     {
+      id: "the-wing-gambit",
       name: "The Wing Gambit",
-      kind: "positional",
+      kind: "inaccuracy",
       pre: "e4 c5",
       bad: "b4",
       why: "White offers a wing pawn to deflect your c-pawn and build a big centre. Take it \u2014 declining hands over the space for free. When the pawn is chased with a3, the answer is the classical one: meet a flank attack with a strike in the centre.",
+      caveat: "Stockfish 19 rates the gambit as costing White about 0.7 of a pawn.",
       pun: "cxb4 a3 d5",
       best: "Nf3",
       bestWhy: "The sound moves are 2.Nf3, 2.Nc3 and 2.c3; the wing gambit gives away a pawn for too little.",
@@ -118,17 +134,19 @@ export const SIDELINES = {
   ],
   kid: [
     {
+      id: "forgetting-the-bishop-on-g5",
       name: "Forgetting the bishop on g5",
       kind: "forced",
       pre: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 d5 a5 Bg5 h6",
       bad: "Nd2",
       why: "White plays the standard manoeuvring move and misses that 8...h6 attacked the bishop. This is the commonest way to lose a piece in the Petrosian: the bishop came to g5 to pin the f6 knight, ...h6 asked it the question, and the answer has to be Bh4, Be3 or Bxf6 — not another developing move. 9.O-O drops the piece in exactly the same way.",
-      pun: "hxg5 c5 Nfd7",
+      pun: "hxg5",
       best: "Bh4",
       bestWhy: "9.Bh4 keeps the pin on f6, which is the whole point of the variation.",
     },
 
     {
+      id: "the-same-bishop-another-variation",
       name: "The same bishop, another variation",
       kind: "forced",
       pre: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Be2 O-O Bg5 c5 d5 h6",
@@ -140,6 +158,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "the-sacrifice-on-g5-that-does-not-work",
       name: "The sacrifice on g5 that does not work",
       kind: "forced",
       pre: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 Be3 Ng4 Bg5 f6 Bh4 g5",
@@ -151,11 +170,13 @@ export const SIDELINES = {
     },
 
     {
+      id: "the-c4-pawn-really-is-hanging",
       name: "The c4 pawn really is hanging",
-      kind: "forced",
+      kind: "inaccuracy",
       pre: "d4 Nf6 c4 g6 Nc3 Bg7 Nf3 d6 g3 O-O Bg2 Nc6 O-O a6 d5 Na5",
       bad: "Bd2",
       why: "The knight went to a5 for one reason: it attacks c4. Any developing move that does not deal with the pawn simply loses it, and the bishop then has to crawl back to c1 having achieved nothing. 9.Ng5, 9.Qc2, 9.Nd4 and 9.e4 all drop the pawn as well, which is precisely why the main lines are 9.Nd2 and 9.b3.",
+      caveat: "Stockfish 19 rates this as worth about a pawn to Black: a real gain, not a decisive one.",
       pun: "Nxc4 Bc1 Bd7",
       best: "Nd2",
       bestWhy:
@@ -163,11 +184,13 @@ export const SIDELINES = {
     },
 
     {
+      id: "grabbing-e5-in-the-bayonet",
       name: "Grabbing e5 in the Bayonet",
-      kind: "forced",
+      kind: "easy",
       pre: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5 Ne7 b4 Nh5",
       bad: "Nxe5",
       why: "The e5 pawn looks loose because the knight has left f6, but it is defended by the bishop on g7 and White is simply giving away a piece. Recapture with the bishop: 10...dxe5? allows 11.Bxh5 gxh5 12.Qxh5, when White has two pawns and an attack for the piece, while after 10...Bxe5 nothing is hanging and Black is a clean piece up.",
+      caveat: "Stockfish 19 rates this as a big mistake that several moves punish, so it is shown rather than drilled.",
       pun: "Bxe5 Bd2 Nf4",
       best: "c5",
       bestWhy:
@@ -175,11 +198,13 @@ export const SIDELINES = {
     },
 
     {
+      id: "blocking-your-own-defender",
       name: "Blocking your own defender",
-      kind: "forced",
+      kind: "inaccuracy",
       pre: "d4 Nf6 c4 g6 Nc3 Bg7 Nf3 d6 g3 O-O Bg2 Nbd7 O-O e5 e4 exd4 Nxd4 Re8",
       bad: "Nf3",
       why: "The e4 pawn is defended twice — by the knight on c3 and by the bishop on g2 down the long diagonal. Retreating the knight to f3 stands it in the bishop's way, so e4 is defended once and attacked twice: 10...Nxe4 11.Nxe4 Rxe4 wins a clean pawn, and the rook cannot be chased because White's own knight blocks the diagonal it would be chased down.",
+      caveat: "Stockfish 19 rates this as worth about a pawn to Black: a real gain, not a decisive one.",
       pun: "Nxe4 Nxe4 Rxe4",
       best: "h3",
       bestWhy:
@@ -188,6 +213,7 @@ export const SIDELINES = {
   ],
   "italian-black": [
     {
+      id: "4-ng5-the-move-that-hangs-a-knight",
       name: "4.Ng5 — the move that hangs a knight",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5",
@@ -199,6 +225,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "the-jerome-gambit-4-bxf7",
       name: "The Jerome Gambit (4.Bxf7+)",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5",
@@ -210,6 +237,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "4-nxe5-e5-is-defended-twice",
       name: "4.Nxe5 — e5 is defended twice",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5",
@@ -221,11 +249,13 @@ export const SIDELINES = {
     },
 
     {
+      id: "recapturing-on-d4-with-the-knight",
       name: "Recapturing on d4 with the knight",
-      kind: "forced",
+      kind: "easy",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 d4 exd4",
       bad: "Nxd4",
       why: "Two black pieces hit d4: the knight on c6 and the bishop on c5. Recapturing walks into 5...Bxd4, and now 6.Qxd4?? loses the queen to 6...Nxd4. White has to give the pawn back instead, and Black is a clean piece up in the line played here.",
+      caveat: "Stockfish 19 rates this as a big mistake that several moves punish, so it is shown rather than drilled.",
       pun: "Bxd4 e5 Bxe5",
       best: "c3",
       bestWhy:
@@ -233,6 +263,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "taking-on-d4-with-the-queen",
       name: "Taking on d4 with the queen",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d4 Bxd4",
@@ -244,6 +275,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "5-nxe5-in-the-giuoco-piano",
       name: "5.Nxe5 in the Giuoco Piano",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6",
@@ -256,6 +288,7 @@ export const SIDELINES = {
   ],
   "e5-answers": [
     {
+      id: "taking-on-e5-with-a-bishop-on-c5",
       name: "Taking on e5 with a bishop on c5",
       kind: "forced",
       pre: "e4 e5 f4 Bc5",
@@ -267,6 +300,7 @@ export const SIDELINES = {
     },
 
     {
+      id: "grabbing-e5-in-the-four-knights",
       name: "Grabbing e5 in the Four Knights",
       kind: "forced",
       pre: "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O",
@@ -278,14 +312,115 @@ export const SIDELINES = {
     },
 
     {
+      id: "developing-into-bxd4-in-the-scotch",
       name: "Developing into ...Bxd4 in the Scotch",
-      kind: "forced",
+      kind: "easy",
       pre: "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5",
       bad: "Bc4",
       why: "The most natural developing move in the position loses a piece. The knight on d4 is attacked twice — by the bishop on c5 and the knight on c6 — and defended only by the queen, so 5...Bxd4 wins material whatever White does next. It is the same pattern that punishes 5.Nxd4 in the Italian.",
+      caveat: "Stockfish 19 rates this as a big mistake that several moves punish, so it is shown rather than drilled.",
       pun: "Bxd4 Qh5 Qf6",
       best: "Be3",
       bestWhy: "5.Be3 is the main line: it defends d4 a second time before developing the other bishop.",
+    },
+  ],
+  vienna: [
+    {
+      id: "developing-while-the-knight-hangs",
+      name: "Developing while the knight hangs",
+      kind: "forced",
+      pre: "e4 e5 Nc3 Nf6 f4 d5 fxe5",
+      bad: "Nc6",
+      why: "After 4.fxe5 the pawn on e5 attacks the knight on f6. 4...Nc6 develops a piece and leaves the knight where it stands, so 5.exf6 simply wins it. In the Vienna Gambit the knight has to move first.",
+      pun: "exf6",
+      best: "Nxe4",
+      bestWhy: "4...Nxe4 is the main line: the knight escapes into the centre with a threat of its own on c3.",
+    },
+
+    {
+      id: "defending-e4-with-the-bishop",
+      name: "Defending e4 with the bishop",
+      kind: "forced",
+      pre: "e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Qf3",
+      bad: "Bf5",
+      why: "5.Qf3 attacks the knight on e4, and 5...Bf5 looks like the natural way to defend it. But nothing guards the bishop on f5, and the queen is already looking at it: 6.Qxf5 wins a whole piece.",
+      pun: "Qxf5",
+      best: "Nc6",
+      bestWhy: "5...Nc6 is the main line: it develops with a counterattack on the e5 pawn.",
+    },
+
+    {
+      id: "the-check-that-drops-the-queen",
+      name: "The check that drops the queen",
+      kind: "forced",
+      pre: "e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3",
+      bad: "Qh4+",
+      why: "...Qh4+ is the reflex against an early f4, but here White's knight already stands on f3: 6.Nxh4 takes the queen. Before giving a check, look at what guards the square.",
+      pun: "Nxh4",
+      best: "d6",
+      bestWhy: "5...d6 is the main line, striking at the e5 pawn at once.",
+    },
+
+    {
+      id: "developing-into-the-e5-pawn",
+      name: "Developing into the e5 pawn",
+      kind: "forced",
+      pre: "e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3",
+      bad: "Bd6",
+      why: "5...Bd6 develops towards the f4 pawn, but d6 is a square the e5 pawn attacks: 6.exd6 wins the bishop.",
+      pun: "exd6",
+      best: "d6",
+      bestWhy: "5...d6 is the main line: the pawn, not the bishop, challenges e5.",
+    },
+  ],
+  ruy: [
+    {
+      id: "the-open-ruy-one-move-too-late",
+      name: "The Open Ruy one move too late",
+      kind: "forced",
+      pre: "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3",
+      bad: "Nxe4",
+      why: "Taking on e4 is the Open Ruy, but that works only before White plays Re1. With the rook on e1 the pawn is defended, and 8.Rxe4 simply wins the knight.",
+      pun: "Rxe4",
+      best: "d6",
+      bestWhy: "7...d6 or 7...O-O: the Closed Ruy, with the e5 pawn held and the pieces developed.",
+    },
+
+    {
+      id: "bc5-in-the-exchange-ruy",
+      name: "...Bc5 in the Exchange Ruy",
+      kind: "forced",
+      pre: "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6 d4 exd4 Nxd4",
+      bad: "Bc5",
+      why: "7...Bc5 develops with a threat to the knight, but 5...f6 has opened the diagonal to Black's king. 8.Qh5+ g6 9.Qxc5 picks up the bishop.",
+      pun: "Qh5+ g6 Qxc5",
+      best: "c5",
+      bestWhy:
+        "7...c5 is the main line: it chases the knight with a pawn and keeps the bishop at home until the king is safe.",
+    },
+
+    {
+      id: "the-pawn-fork-after-be6",
+      name: "The pawn fork after ...Be6",
+      kind: "forced",
+      pre: "e4 e5 Nf3 Nc6 Bb5 d6 d4",
+      bad: "Be6",
+      why: "4...Be6 develops, but it puts the bishop beside the knight on c6 where one pawn can hit both: 5.d5 forks them, and Black loses a piece.",
+      pun: "d5 Bd7 dxc6",
+      best: "Bd7",
+      bestWhy: "4...Bd7 is the main line: it breaks the pin on the c6 knight before anything else.",
+    },
+
+    {
+      id: "taking-on-d4-against-the-c-pawn",
+      name: "Taking on d4 against the c-pawn",
+      kind: "forced",
+      pre: "e4 e5 Nf3 Nc6 Bb5 Bc5 c3 Nf6 O-O O-O d4",
+      bad: "Nxd4",
+      why: "6...Nxd4 looks like an even trade on d4, but White recaptures with the c-pawn, which then attacks the bishop on c5 too. Black cannot win the material back and is a piece down for a pawn.",
+      pun: "cxd4",
+      best: "Bb6",
+      bestWhy: "6...Bb6 is the main line: the bishop steps out of the pawn's way and keeps its eye on f2.",
     },
   ],
 };

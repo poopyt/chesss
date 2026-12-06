@@ -190,6 +190,17 @@ export function loadLine(sans) {
   S.arrowBad = null;
   return S.path.length;
 }
+/** Marks a move on the board (arrow and squares) without playing it. */
+export function revealMove(san) {
+  const m = S.pos.moveFromSan(san);
+  if (!m) return null;
+  S.arrow = { from: m.from, to: m.to };
+  S.hint = 2;
+  S.hintFrom = m.from;
+  S.hintTo = m.to;
+  renderBoard();
+  return m;
+}
 export function resetTo(n) {
   cancelDiagnosis();
   exitReview();

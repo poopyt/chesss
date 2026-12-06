@@ -1223,6 +1223,18 @@ footer a {
 .rev.k-opp .w {
   color: var(--teal);
 }
+.rev.k-drill {
+  border-left-color: var(--teal);
+}
+.rev.k-drill .w {
+  color: var(--teal);
+}
+.drill-caveat {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink3);
+}
 .rev.k-gap {
   border-left-color: var(--ink3);
 }

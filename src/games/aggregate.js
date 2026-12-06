@@ -2,8 +2,9 @@
    opponents leave the course, what the engine found, and what to work on.
    Pure: the input is the games, each with ._a from analyseGame, and a filter. */
 import { opOfLesson, prog } from "../course/progress.js";
-import { BOOK, groupKey, lessonList, sidelinesFor } from "../course/repertoire.js";
-import { LIMITS } from "./review.js";
+import { BOOK, groupKey, lessonList } from "../course/repertoire.js";
+import { courseDrills } from "../course/drills.js";
+import { LIMITS, missedPunishment } from "./review.js";
 
 export const DEFAULT_FILTER = Object.freeze({ tc: "all", color: "all", rated: false });
 
@@ -35,6 +36,8 @@ export function aggregate(games, filter = DEFAULT_FILTER, { eng = {} } = {}) {
     devs: {},
     fams: { w: {}, b: {} },
     mistakes: {},
+    oppMistakes: 0, // opponent mistakes the engine review found
+    missed: [], // ...that you did not punish: { g, ply, theirs, back, best }
     explorer: new Map(),
     // totals over every game, so the filter buttons can show what each holds
     all: { tc: {}, color: { w: 0, b: 0 }, rated: 0 },
@@ -105,9 +108,17 @@ export function aggregate(games, filter = DEFAULT_FILTER, { eng = {} } = {}) {
       it.pts += r;
       it.games.push(g.id);
       if (a.lesson) it.lc[a.lesson.line.id] = (it.lc[a.lesson.line.id] || 0) + 1;
-      if (d.punished != null) {
+      // a reviewed game has the engine's verdict on the reply, which beats
+      // comparing it with the drill's moves
+      let punished = d.punished;
+      if (g.rv && g.rv.o && d.reply) {
+        const o = g.rv.o.find((x) => x[0] === d.ply);
+        if (o) punished = !missedPunishment(o);
+        else if (g.rv.m.some((x) => x[0] === d.ply + 1)) punished = false;
+      }
+      if (punished != null) {
         it.replied++;
-        if (d.punished) it.punished++;
+        if (punished) it.punished++;
       }
     }
     const fname = a.eco ? a.eco.fam : "Unnamed";
@@ -130,6 +141,10 @@ export function aggregate(games, filter = DEFAULT_FILTER, { eng = {} } = {}) {
     v.pts += r;
     if (g.rv) {
       st.reviewed++;
+      for (const o of g.rv.o || []) {
+        st.oppMistakes++;
+        if (missedPunishment(o)) st.missed.push({ g, ply: o[0], theirs: o[1], back: o[2], best: o[3] });
+      }
       fam.ev += g.rv.e;
       fam.evn++;
       col.ev += g.rv.e;
@@ -177,6 +192,7 @@ export function aggregate(games, filter = DEFAULT_FILTER, { eng = {} } = {}) {
   st.devMe = devs.filter((d) => d.me).sort(byN);
   st.devOpp = devs.filter((d) => !d.me).sort(byN);
   st.mistakeList = Object.values(st.mistakes).sort((a, b) => b.n - a.n || b.pct - a.pct);
+  st.missed.sort((a, b) => b.theirs - a.theirs);
   st.gaps = [];
   for (const c of ["w", "b"]) {
     for (const f of Object.values(st.fams[c])) {
@@ -217,16 +233,10 @@ export function devLesson(d) {
   return pick || d.node.lessons[0] || null;
 }
 
-/** Where a drilled mistake is practised: the sideline drills of a lesson that
-    reaches it, or null (it is then shown on the board in Explore). */
+/** The course drill for a drilled mistake found in a game, or null. */
 export function trapDrill(d) {
   if (!d.trap) return null;
-  for (const x of d.node.lessons) {
-    if (x.op !== d.trap.op) continue;
-    const i = sidelinesFor(x.op, x.line).indexOf(d.trap.t);
-    if (i >= 0) return { op: x.op, line: x.line, idx: i };
-  }
-  return null;
+  return courseDrills().find((x) => x.t === d.trap.t) || null;
 }
 
 /** Engine verdict weight: a departure the engine calls fine matters less. */

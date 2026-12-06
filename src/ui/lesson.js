@@ -1,13 +1,14 @@
 import * as E from "../engine/index.js";
 import { prog, scheduleNext } from "../course/progress.js";
-import { BOOK, fenKey, groupKey, lessonList, newGroupNote, sidelinesFor } from "../course/repertoire.js";
+import { BOOK, fenKey, groupKey, lessonList, newGroupNote } from "../course/repertoire.js";
 import { boardEl, pane } from "../dom.js";
 import { S } from "../state.js";
 import { doMove, exitReview, renderBoard, updateEval } from "./board.js";
 import { phaseLabel, pushPrev, setCoach, setPrev } from "./coach.js";
 import { setModeButtons } from "./controls.js";
 import { cancelDiagnosis, diagnose, showRefutation, whyHtml } from "./diagnosis.js";
-import { beginDrill } from "./drills.js";
+import { lessonDrills, lessonDrillsTodo, startDrills } from "./drills.js";
+import { playSurprise, rollSurprise, surpriseDue } from "./surprise.js";
 import { engineMove } from "./play.js";
 import { renderRail } from "./rail.js";
 import { persist } from "./session.js";
@@ -96,9 +97,8 @@ export function startLesson(opId, lineId, phase) {
   S.finished = false;
   S.missPly = -1;
   S.missCount = 0;
-  S.drills = sidelinesFor(op, S.lesson);
-  S.drillIdx = 0;
-  S.drillWrong = 0;
+  S.drill = null;
+  S.surprise = null;
   S.mode = "course";
   setModeButtons();
   setPrev("");
@@ -112,8 +112,11 @@ export function startLesson(opId, lineId, phase) {
   hideTip();
   persist();
   focusBoard();
+  if (S.phase === "test") S.surprise = rollSurprise(op, S.lesson);
   if (S.phase === "side") {
-    beginDrill();
+    // the lesson's drills: the ones wanting work, or all of them again
+    const todo = lessonDrillsTodo(op, S.lesson);
+    startDrills(todo.length ? todo : lessonDrills(op, S.lesson), { origin: "lesson", lesson: S.lesson, op });
     return;
   }
   step();
@@ -162,6 +165,11 @@ export function step() {
   S.timer = setTimeout(
     function () {
       if (g !== S.gen) return;
+      if (surpriseDue()) {
+        S.busy = false;
+        playSurprise();
+        return;
+      }
       const san = mv[S.path.length];
       if (!san) {
         S.busy = false;
@@ -458,9 +466,9 @@ export function finishLesson() {
     let acts =
       '<button class="mini" id="aAgain2">Test again</button> <button class="mini" id="aPlayOn2">Play on vs engine</button>';
     if (!pass) acts = '<button class="mini go" id="aRelearn">Walk it again with help</button> ' + acts;
-    const sl = sidelinesFor(S.op, S.lesson);
+    const sl = lessonDrillsTodo(S.op, S.lesson);
     if (pass && sl.length)
-      acts = '<button class="mini go" id="aSide">Punish their mistakes (' + sl.length + ")</button> " + acts;
+      acts = '<button class="mini go" id="aSide">Drill the traps in this line (' + sl.length + ")</button> " + acts;
     else if (pass && nxt) acts = '<button class="mini go" id="aNext">Next: ' + esc(nxt.name) + "</button> " + acts;
     setCoach(
       pass ? "Passed \u2014 " + pct + "%" : "Not yet \u2014 " + pct + "%",

@@ -1,6 +1,24 @@
 # Plan: improving "Punish their mistakes"
 
-Status: planning (December 2026). Nothing here is built yet.
+Status: built (December 2026). The decisions below were taken as proposed: the
+thresholds as written; inaccuracies and practical tries moved out of the drills;
+surprise mistakes on, in about one test in three; Stockfish from npm (kept in
+its own package under `tools/verify`, since it is 160 MB); personal drills from
+your games; and "avoid the trap" drills for your own mistakes.
+
+What the verification found, and what changed:
+
+- Of the 49 entries, 20 passed as they stood. 13 became `inaccuracy`, 4
+  `practical` (Legal's Mate, the Italian Gambit knight capture, the Fried Liver
+  invitation and the Frankenstein trap are not mistakes with best defence) and
+  3 `easy` (big mistakes that several moves punish). Six lines were corrected
+  from Stockfish, the Møller among them (with the right line it is a real win
+  after all), and the Alapin entry was rewritten around the actual mistake,
+  7...Nxd4.
+- A weak defence is allowed in a drill's line (a drill trains your moves, and
+  natural defences are worth practising), as long as every line ends won.
+- 8 new drills from the scan of the lessons fill the Ruy Lopez and the Vienna,
+  which had none left. 37 verified drills in all: 25 to punish, 12 to avoid.
 
 ## What the feature is for
 

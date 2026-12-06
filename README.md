@@ -3,8 +3,9 @@
 A chess opening trainer that runs entirely in the browser. It teaches one opening at a time (watch a variation played with explanations, reproduce it from memory, then punish the mistakes opponents typically make) and measures your chess.com games against what you have learned.
 
 - **Course**: 136 variations across seven openings (Italian, Ruy Lopez, Vienna as White; Sicilian, King's Indian, the Italian and other 1.e4 e5 answers as Black), each taught, tested and scheduled for spaced review.
-- **Explore and Play**: browse the repertoire as a move tree, or play any position out against Stockfish.
-- **Games**: reads your public chess.com archive and shows which lessons you reach, where you and your opponents leave the course, whether you punish the mistakes the course drills, and, with an engine review, where your openings actually go wrong. Every game can be stepped through on the board, and the Line tab shows what you have played from any position.
+- **Drills**: the mistakes opponents make within your lines that hand you a big advantage, but only if you find the right moves, and the traps you must not fall into yourself. Each is shown once, then found from memory, and comes back on a spaced schedule. Once learned, a mistake can turn up unannounced in a later test. Every drill is checked with Stockfish.
+- **Explore, Play and Board**: browse the repertoire as a move tree, play any position out against Stockfish, or use the Board, a free board for both sides that names the opening of any position, lists the named lines that continue from it, and shows where your course and your games have been there.
+- **Games**: reads your public chess.com archive and shows which lessons you reach, where you and your opponents leave the course, whether you punish the mistakes the course drills, and, with an engine review, where your openings actually go wrong and which of your opponents' mistakes you let go. Those become drills of their own. Every game can be stepped through on the board, and the Line tab shows what you have played from any position.
 
 Analysis uses [Stockfish](https://github.com/niklasf/stockfish.js) (GPL v3), loaded at runtime from a CDN. When it cannot be loaded, a small built-in engine takes over.
 
@@ -54,6 +55,25 @@ tools/build-eco.py      regenerates src/data/eco.js from the lichess opening tab
 ```
 
 Importing a module never touches the page; `main.js` calls each module's `init*` function. The pure modules (`engine/`, `course/`, and most of `games/`) run under Node and are unit-tested directly.
+
+## Drills and their verification
+
+A drill comes from an entry in `src/data/sidelines.js` (or `traps` in `src/data/book.js`): the moves to the position (`pre`), the mistake (`bad`), and the line that follows (`pun`, plus optional `lines` with other defences and other winning moves, merged into one tree). Whose mistake it is follows from the parity of `pre`: the opponent's is a **punish** drill, yours an **avoid** drill. `kind` is `forced` for a drill; `inaccuracy` (a small edge), `practical` (a dangerous but unsound try) and `easy` (a big mistake several moves punish) are shown in the Ideas tab and never drilled.
+
+A drill is only used once Stockfish has verified it for the moves it has now, against the definition in `src/course/drills.js` (`LIMITS`):
+
+- **Punish:** the mistake must swing the game by at least 1.5 pawns against the book move. Every line must end at least 2 pawns up, or mate. And at some move of the line, the other moves must keep at most half of that gain, so the advantage really does need the right moves. Each of your moves must keep the win. The opponent may defend in any way; a defence that is not the best is reported but allowed.
+- **Avoid:** your tempting move must cost at least 1.5 pawns, and every refutation line must show it.
+
+```sh
+npm run verify:install            # once: Stockfish 19 (160 MB) into tools/verify
+npm run verify:sidelines -- --write                  # check everything, record the verdicts
+npm run verify:sidelines -- --only "fork trick" --write
+node tools/verify/suggest-line.mjs --only "<name>"   # Stockfish's line for an entry
+node tools/verify/scan-lessons.mjs --op vienna       # look for new drills along the lessons
+```
+
+The verdicts go to `src/data/drill-evals.js`, with a hash of each entry's moves. `npm test` fails if a `forced` entry has no current, passing verdict, so an edited line has to be verified again. The verifier runs Stockfish inside Playwright's Chromium, since the engine is a browser build.
 
 ## Adding to the course
 

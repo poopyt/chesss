@@ -12,6 +12,14 @@ import { bookMoves } from "./repertoire.js";
 import { classify, OPENING_END, SYMBOL } from "./review.js";
 import { fetchPlayer, forget, refreshStats, reviewTodo, startReview, stopFetch, stopReview } from "./run.js";
 import { CAP, G, PAGE } from "./state.js";
+import { personalDrill } from "./drills.js";
+import { startDrills } from "../ui/drills.js";
+
+/** "a|b|c" -> ["a|b", "c"]: game ids are URLs and may hold the separator. */
+const splitLast = (s) => {
+  const i = s.lastIndexOf("|");
+  return [s.slice(0, i), s.slice(i + 1)];
+};
 
 const BATCH = 20; // games per engine review
 
@@ -98,6 +106,22 @@ function row(cls, attr, title, small, lines) {
 
 function rowHtml(r) {
   const st = G.stats;
+  if (r.kind === "missed") {
+    const x = r.x;
+    const t = x.g.m.split(" ");
+    return row(
+      "k-mis",
+      'data-gmissed="' + esc(x.g.id) + "|" + x.ply + '"',
+      "Their " + esc(moveLabel(x.ply) + t[x.ply]) + "? went unpunished",
+      "vs " +
+        esc(x.g.on || "?") +
+        " \u00b7 " +
+        gameDate(x.g) +
+        " \u00b7 you played " +
+        esc(moveLabel(x.ply + 1) + (t[x.ply + 1] || "")),
+      ["they threw away " + x.theirs + "% \u00b7 you gave back " + x.back + "% \u00b7 find the punishment"],
+    );
+  }
   if (r.kind === "mistake") {
     const m = r.m;
     const avg = Math.round(m.pct / m.n);
@@ -143,9 +167,7 @@ function rowHtml(r) {
   }
   if (d.trap) {
     const drill = trapDrill(d);
-    const attr = drill
-      ? 'data-gdrill="' + drill.op.id + "|" + drill.line.id + "|" + drill.idx + '"'
-      : 'data-gdev="' + esc(d.key) + '"';
+    const attr = drill ? 'data-gdrill="' + esc(drill.id) + '"' : 'data-gdev="' + esc(d.key) + '"';
     return row(
       "k-trap",
       attr,
@@ -309,6 +331,31 @@ function overview(st) {
     ? rows(recs, 6)
     : '<div class="empty">Nothing stands out yet. Fetch more games, review them with the engine, or keep playing the course lines.</div>';
   h += enginePanel(st);
+  h += '<div class="h">Punishments you missed</div>';
+  if (!st.reviewed)
+    h += '<p class="gnote">The engine review also finds the mistakes your opponents made that you let go.</p>';
+  else if (!st.missed.length)
+    h +=
+      '<div class="empty">' +
+      (st.oppMistakes
+        ? "None: you punished all " + st.oppMistakes + " mistakes your opponents made in the reviewed games."
+        : "Your opponents made no clear mistakes in the reviewed openings.") +
+      "</div>";
+  else {
+    h +=
+      '<p class="gnote">' +
+      st.missed.length +
+      " of the " +
+      st.oppMistakes +
+      " mistakes your opponents made went unpunished. Each is a drill from your own game.</p>" +
+      '<button class="mini go" id="gMissedPractise">Practise them (' +
+      Math.min(st.missed.length, 10) +
+      ")</button>";
+    h += rows(
+      st.missed.map((x) => ({ kind: "missed", x })),
+      4,
+    );
+  }
   h += '<div class="h">Where you leave the course</div>';
   h += rows(
     st.devMe.map((d) => ({ kind: "me", d })),
@@ -591,6 +638,10 @@ function bind() {
     }
   });
   on("gEng", "onclick", () => startReview(BATCH));
+  on("gMissedPractise", "onclick", () => {
+    const list = G.stats.missed.slice(0, 10).map(personalDrill).filter(Boolean);
+    startDrills(list, { origin: "game", title: "Your missed punishments" });
+  });
   on("gEngStop", "onclick", stopReview);
   on("gRated", "onchange", (ev) => setFilter({ rated: ev.target.checked }));
   const forgetBtn = document.getElementById("gForget");
@@ -619,7 +670,7 @@ function setFilter(change) {
 }
 
 const CLICKABLE =
-  "[data-gf],[data-gc],[data-gview],[data-glesson],[data-gdrill],[data-gdev],[data-gmis],[data-ggame],[data-gfam],[data-gclear],[data-gmore]";
+  "[data-gmissed],[data-gf],[data-gc],[data-gview],[data-glesson],[data-gdrill],[data-gdev],[data-gmis],[data-ggame],[data-gfam],[data-gclear],[data-gmore]";
 
 /** Clicks on the Games tab; returns true when the click was one of ours. */
 export function gClick(ev) {
@@ -627,7 +678,12 @@ export function gClick(ev) {
   if (!t) return false;
   const st = G.stats;
   const val = (k) => t.getAttribute(k);
-  if (t.hasAttribute("data-gf")) setFilter({ tc: val("data-gf") });
+  if (t.hasAttribute("data-gmissed")) {
+    const [gid, ply] = splitLast(val("data-gmissed"));
+    const x = st && st.missed.find((m) => m.g.id === gid && m.ply === +ply);
+    const d = x && personalDrill(x);
+    if (d) startDrills([d], { origin: "game", title: "From your games" });
+  } else if (t.hasAttribute("data-gf")) setFilter({ tc: val("data-gf") });
   else if (t.hasAttribute("data-gc")) setFilter({ color: val("data-gc") });
   else if (t.hasAttribute("data-gview")) {
     G.view = val("data-gview");
@@ -636,8 +692,7 @@ export function gClick(ev) {
     const [op, line] = val("data-glesson").split("|");
     openLesson(op, line);
   } else if (t.hasAttribute("data-gdrill")) {
-    const [op, line, idx] = val("data-gdrill").split("|");
-    openDrill(op, line, +idx);
+    openDrill(val("data-gdrill"));
   } else if (t.hasAttribute("data-gdev")) {
     const d = st && st.devs[val("data-gdev")];
     if (d) showDeviation(d);

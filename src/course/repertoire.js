@@ -68,47 +68,14 @@ BOOK.forEach(function (op) {
       const k = fenKey(p);
       (op._traps[k] = op._traps[k] || []).push(t);
     }
-    // who blunders here? if it is the opponent, this is a drillable sideline
+    // who blunders here? the opponent (a mistake to punish) or the student
+    // (a trap to avoid); see course/drills.js
     const plies = t.pre.trim().split(/\s+/).length;
     const moverIsWhite = plies % 2 === 0;
     const studentIsWhite = op.side !== "black";
     t._opponentErrs = moverIsWhite !== studentIsWhite;
   });
-  // a drill is only useful if some lesson actually reaches its position
-  op._sides = (op.traps || []).filter(function (t) {
-    if (!t._opponentErrs) return false;
-    const pre = t.pre.trim();
-    return op.lines.some(function (l) {
-      const mv = l.moves.trim();
-      return mv === pre || mv.indexOf(pre + " ") === 0;
-    });
-  });
 });
-/** The drillable opponent mistakes a lesson passes through, deepest first.
-    The data never changes after loading, so each lesson's list is kept. */
-const sidelineCache = new WeakMap();
-export function sidelinesFor(op, lesson) {
-  if (!op._sides || !lesson) return [];
-  let list = sidelineCache.get(lesson);
-  if (!list) {
-    list = findSidelines(op, lesson);
-    sidelineCache.set(lesson, list);
-  }
-  return list;
-}
-function findSidelines(op, lesson) {
-  const mv = lesson.moves.trim();
-  return op._sides
-    .filter(function (t) {
-      const pre = t.pre.trim();
-      return mv === pre || mv.indexOf(pre + " ") === 0;
-    })
-    .sort(function (a, b) {
-      // deepest first, so the drill that belongs to this variation comes before
-      // the general move-four blunders that match every lesson in the opening
-      return b.pre.trim().split(/\s+/).length - a.pre.trim().split(/\s+/).length;
-    });
-}
 
 /* ============================================================
    Lesson groups. GROUPS says which move splits an opening (for the
