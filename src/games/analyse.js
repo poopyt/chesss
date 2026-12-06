@@ -56,11 +56,17 @@ function noteNode(a, n) {
  *   lesson     { op, line } the game reached; group { op, g }; op
  *   full       the game reached the last move of a lesson
  *   transposed it came back to the course by another move order
- *   dev        where it left the course for good, or null:
- *              { node, ply, me, san, uci, fen, path, trap, reply, punished }
+ *   out        where it left the course for good, or null:
+ *              { node, ply, me, san, uci, fen, path, trap, eco, named,
+ *                reply, punished }
  *              me: I left (else my opponent did); trap: a drilled mistake;
- *              reply / punished: my answer to an opponent's departure, and
- *              whether it was the drilled punishment
+ *              eco: the opening's name just after that move, the position's
+ *              own if `named`, else the last one before it; reply / punished: my
+ *              answer to an opponent's departure, and whether it was the
+ *              drilled punishment. Each side's first move counts here
+ *   dev        the same, except that a first move is not a departure: it
+ *              picks the opening (so 1.e4 c5 leaves no lesson, it just is
+ *              not one the course teaches)
  *   trail      [positionId, uci, san] for every move: the explorer's input
  *   node       the last course node the game was at
  *   plies      moves replayed
@@ -80,6 +86,7 @@ export function analyseGame(g, { rep, eco, intern }) {
     op: null,
     full: false,
     transposed: false,
+    out: null,
     dev: null,
     trail: [],
     node: null,
@@ -104,9 +111,9 @@ export function analyseGame(g, { rep, eco, intern }) {
     }
     let next = node ? node.kids[u] : null;
     let leaving = null;
-    if (node && !next && node.order.length && i >= 2) {
-      // each side's first move picks the opening, and past the end of a lesson
-      // there is nothing to leave; otherwise this may be a departure
+    if (node && !next && node.order.length) {
+      // past the end of a lesson there is nothing to leave; otherwise this
+      // may be where the game leaves the course
       leaving = {
         node,
         ply: i,
@@ -116,12 +123,15 @@ export function analyseGame(g, { rep, eco, intern }) {
         fen: pos.fen(),
         path: t.slice(0, i).map(normSan),
         trap: findTrap(node, pos, u),
+        eco: null,
+        named: false,
         reply: null,
         punished: null,
       };
     }
     pos.make(m);
     const key = positionKey(pos);
+    const e = eco.byKey[key];
     if (!next && byKey[key]) {
       next = byKey[key]; // a course position by another move order
       a.transposed = true;
@@ -129,18 +139,22 @@ export function analyseGame(g, { rep, eco, intern }) {
       leaving = null;
     }
     if (node && !next && a.exit === null) a.exit = i;
-    if (leaving && !pending) pending = leaving;
+    if (leaving && !pending) {
+      leaving.eco = e || a.eco;
+      leaving.named = !!e;
+      pending = leaving;
+    }
     node = next;
     if (node) {
       last = node;
       noteNode(a, node);
     }
-    const e = eco.byKey[key];
     if (e) a.eco = e;
     if (e || node) a.bookPly = i + 1;
     a.plies = i + 1;
   }
-  a.dev = pending;
+  a.out = pending;
+  a.dev = pending && pending.ply >= 2 ? pending : null;
   a.node = last;
   a.op = a.lesson ? a.lesson.op : a.group ? a.group.op : last.depth >= 2 && last.ops.length === 1 ? last.ops[0] : null;
   return a;
