@@ -12,10 +12,12 @@ import { startServer } from "../../tests/e2e/server.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 
-export async function openEngine({ port = 4199 } = {}) {
+export async function openEngine({ port = 0 } = {}) {
   if (!existsSync(resolve(here, "node_modules/stockfish/bin/stockfish-19-lite-single.js")))
     throw new Error("Stockfish is not installed: run `npm --prefix tools/verify ci` first.");
+  // port 0: any free port, so several tools can run at once
   const server = await startServer(root, port);
+  port = server.address().port;
   const browser = await chromium.launch();
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.error("engine page:", e.message));

@@ -17,8 +17,9 @@ What the verification found, and what changed:
   7...Nxd4.
 - A weak defence is allowed in a drill's line (a drill trains your moves, and
   natural defences are worth practising), as long as every line ends won.
-- 8 new drills from the scan of the lessons fill the Ruy Lopez and the Vienna,
-  which had none left. 37 verified drills in all: 25 to punish, 12 to avoid.
+- 11 new drills from the scan of the lessons fill the Ruy Lopez and the Vienna,
+  which had none left, and the Sicilian. 40 verified drills in all: 28 to
+  punish, 12 to avoid.
 
 ## What the feature is for
 

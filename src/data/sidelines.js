@@ -81,6 +81,42 @@ export const SIDELINES = {
   ],
   sicilian: [
     {
+      id: "the-pawn-fork-on-e5",
+      name: "The pawn fork on e5",
+      kind: "forced",
+      pre: "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+      bad: "Bf4",
+      why: "5.Bf4 develops with an eye on d6, but it puts the bishop where the e-pawn can reach it with tempo: 5...e5 attacks the bishop and the knight on d4 at once, and White loses a piece.",
+      pun: "e5",
+      best: "Nc3",
+      bestWhy: "5.Nc3 is the main line: it defends e4 first, and the bishop comes out later.",
+    },
+
+    {
+      id: "blocking-the-queen-s-guard-on-d4",
+      name: "Blocking the queen's guard on d4",
+      kind: "forced",
+      pre: "e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6",
+      bad: "Bd3",
+      why: "The knight on d4 is attacked by the knight on c6 and defended only by the queen. 5.Bd3 develops, but it cuts the queen off from d4, so 5...Nxd4 wins the knight for nothing.",
+      pun: "Nxd4",
+      best: "Nc3",
+      bestWhy: "5.Nc3 is the main line: it develops without blocking the queen's defence of d4.",
+    },
+
+    {
+      id: "the-check-that-collects-the-bishop",
+      name: "The check that collects the bishop",
+      kind: "forced",
+      pre: "e4 c5 Nf3 Nc6 d4 cxd4",
+      bad: "Bb5",
+      why: "4.Bb5 pins the knight and leaves d4 for later, but the bishop on b5 is loose: 4...Qa5+ checks the king and attacks the bishop at once. After 5.c3 Qxb5 Black is a piece up.",
+      pun: "Qa5+ c3 Qxb5",
+      best: "Nxd4",
+      bestWhy: "4.Nxd4 is the Open Sicilian: take the pawn back first.",
+    },
+
+    {
       id: "when-the-fork-trick-actually-works",
       name: "When the fork trick actually works",
       kind: "inaccuracy",
