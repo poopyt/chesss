@@ -10,7 +10,8 @@ import { boardPos, enterReview, loadLine, renderBoard, reviewing, updateEval } f
 import { setCoach, setPrev } from "../ui/coach.js";
 import { setModeButtons } from "../ui/controls.js";
 import { cancelDiagnosis } from "../ui/diagnosis.js";
-import { beginDrill } from "../ui/drills.js";
+import { startDrills } from "../ui/drills.js";
+import { courseDrills } from "../course/drills.js";
 import { userMove } from "../ui/interaction.js";
 import { focusBoard, startLesson } from "../ui/lesson.js";
 import { renderRail } from "../ui/rail.js";
@@ -37,13 +38,10 @@ export function openLesson(opId, lineId, phase) {
   S.tab = "course";
   startLesson(opId, lineId, phase);
 }
-export function openDrill(opId, lineId, idx) {
-  openLesson(opId, lineId, "side");
-  if (idx > 0 && S.drills.length > idx) {
-    S.gen++;
-    S.drillIdx = idx;
-    beginDrill();
-  }
+/** One drill, on its own. */
+export function openDrill(id) {
+  const d = courseDrills().find((x) => x.id === id);
+  if (d) startDrills([d], { origin: "game", op: d.op });
 }
 
 /** The games list, narrowed to some games: { fam, c, label } or { ids, label }. */
@@ -139,7 +137,7 @@ export function showDeviation(d) {
   on("aGPractise", () => openLesson(d.lesson.op.id, d.lesson.line.id));
   on("aGDrill", () => {
     const drill = trapDrill(d);
-    if (drill) openDrill(drill.op.id, drill.line.id, drill.idx);
+    if (drill) openDrill(drill.id);
   });
   on("aGPlay", () => {
     const m = S.pos.moveFromSan(d.san);

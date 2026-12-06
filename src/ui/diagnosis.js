@@ -112,7 +112,7 @@ export function diagnose(pos, move, san, cb) {
 export function whyHtml(d, trap) {
   let h = '<div class="why">';
   if (trap) {
-    const kl = { practical: "PRACTICAL TRAP", positional: "POSITIONAL INACCURACY" }[trap.kind];
+    const kl = { practical: "PRACTICAL TRY", inaccuracy: "INACCURACY", easy: "EASY WIN" }[trap.kind];
     h +=
       "<b>" +
       esc(trap.name) +

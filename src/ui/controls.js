@@ -3,11 +3,13 @@
    ============================================================ */
 import * as E from "../engine/index.js";
 import { gameCoach } from "../games/actions.js";
+import { boardCoach } from "./explorer.js";
 import { S } from "../state.js";
-import { doMove, enterReview, exitReview, renderBoard, reviewing, updateEval } from "./board.js";
+import { doMove, enterReview, exitReview, loadLine, renderBoard, revealMove, reviewing, updateEval } from "./board.js";
 import { phaseLabel, setCoach, setPrev } from "./coach.js";
 import { cancelDiagnosis } from "./diagnosis.js";
-import { drillCorrect, promptDrill, revealMove, showDrillMove } from "./drills.js";
+import { drillForward, drillResume, drillShowMe } from "./drills.js";
+import { surpriseActive } from "./surprise.js";
 import { exploreCoach } from "./interaction.js";
 import {
   doHint,
@@ -26,6 +28,7 @@ export function setModeButtons() {
   document.getElementById("mCourse").setAttribute("aria-pressed", S.mode === "course");
   document.getElementById("mExplore").setAttribute("aria-pressed", S.mode === "explore");
   document.getElementById("mPlay").setAttribute("aria-pressed", S.mode === "play");
+  document.getElementById("mBoard").setAttribute("aria-pressed", S.mode === "board");
   document.getElementById("bShow").disabled = S.mode !== "course";
   document.getElementById("bRestart").disabled = S.mode !== "course" || !S.lesson;
 }
@@ -58,6 +61,14 @@ export function setMode(m) {
     focusBoard();
     return;
   }
+  if (m === "board") {
+    S.tab = "line";
+    renderBoard();
+    renderRail();
+    boardCoach();
+    focusBoard();
+    return;
+  }
   if (m === "play") {
     S.playSide = S.pos.turn === E.WHITE ? "white" : "black";
     S.orient = S.playSide;
@@ -74,11 +85,11 @@ export function setMode(m) {
 /* "Show me": reveal the move the lesson wants, without playing it. */
 function showMove() {
   if (reviewing()) return; // the review panel offers the way back to the position
-  if (S.mode !== "course" || !S.lesson || S.finished) return;
-  if (S.phase === "side") {
-    showDrillMove();
+  if (S.mode === "course" && S.phase === "side") {
+    drillShowMe();
     return;
   }
+  if (S.mode !== "course" || !S.lesson || S.finished || surpriseActive()) return;
   if (!studentToMove()) return;
   const want = lessonMoves()[S.path.length];
   if (!want) {
@@ -114,6 +125,10 @@ function showMove() {
 export function reviewCoach() {
   if (S.game) {
     gameCoach();
+    return;
+  }
+  if (S.mode === "board") {
+    boardCoach();
     return;
   }
   const i = S.review - 1,
@@ -165,6 +180,10 @@ export function resumeLive() {
     gameCoach();
     return;
   }
+  if (S.mode === "board") {
+    boardCoach();
+    return;
+  }
   if (S.mode === "explore") {
     exploreCoach();
     return;
@@ -182,13 +201,13 @@ export function resumeLive() {
     );
     return;
   }
+  if (S.phase === "side") {
+    drillResume();
+    return;
+  }
   if (!S.lesson) return;
   if (S.finished) {
     setCoach("End of the line", "You are back at the final position.", "ok", null, "", null, phaseLabel());
-    return;
-  }
-  if (S.phase === "side") {
-    if (S.drillStep < S.drillSeq.length) promptDrill();
     return;
   }
   if (studentToMove()) {
@@ -215,9 +234,7 @@ function forward() {
   }
   if (S.mode === "course") {
     if (S.phase === "side") {
-      const sn = S.drillSeq[S.drillStep],
-        mm = sn ? S.pos.moveFromSan(sn) : null;
-      if (mm) drillCorrect(mm, sn, true);
+      drillForward();
       return;
     }
     if (!studentToMove() || S.finished) return;
@@ -225,6 +242,7 @@ function forward() {
     if (w) playStudentMove(S.pos.moveFromSan(w), w, true);
     return;
   }
+  if (S.mode === "board") return; // nothing plays by itself on the Board
   if (S.node && S.node.order.length) {
     const m = S.pos.moveFromSan(S.node.order[0]);
     if (m) {
@@ -244,6 +262,17 @@ export function initControls() {
   document.getElementById("mPlay").onclick = function () {
     setMode("play");
   };
+  document.getElementById("mBoard").onclick = function () {
+    setMode("board");
+  };
+  // the Board's own buttons live in the coach panel and the rail
+  document.addEventListener("kibitz:board-reset", () => {
+    loadLine([]);
+    S.orient = "white";
+    showPosition();
+    boardCoach();
+  });
+  document.addEventListener("kibitz:rerender", () => renderRail());
   Object.keys(TABS).forEach(function (id) {
     document.getElementById(id).onclick = function () {
       S.tab = TABS[id];

@@ -1,0 +1,10 @@
+{
+  "name": "kibitz-verify",
+  "private": true,
+  "description": "Stockfish, for checking the course's drills. Kept apart from the main install: the package is 160 MB.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "stockfish": "19.0.1"
+  }
+}

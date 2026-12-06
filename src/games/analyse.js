@@ -1,6 +1,7 @@
 /* One game measured against the course, and named. Pure: no DOM, no state. */
 import * as E from "../engine/index.js";
 import { fenKey } from "../course/repertoire.js";
+import { courseDrills, judgeMove } from "../course/drills.js";
 import { MAX_PLY } from "./chesscom.js";
 import { moveUci, normSan, positionKey, resolveSan } from "./moves.js";
 
@@ -105,8 +106,13 @@ export function analyseGame(g, { rep, eco, intern }) {
     if (pending && !pending.me && pending.ply === i - 1) {
       pending.reply = { san, uci: u };
       if (pending.trap && pending.trap.t._opponentErrs && pending.trap.t.pun) {
-        const first = resolveSan(pos, pending.trap.t.pun.trim().split(/\s+/)[0]);
-        pending.punished = !!first && moveUci(first) === u;
+        // the drilled answer, or any move Stockfish verified as winning too
+        const drill = courseDrills().find((x) => x.t === pending.trap.t);
+        if (drill) pending.punished = judgeMove(drill, [], san) !== null;
+        else {
+          const first = resolveSan(pos, pending.trap.t.pun.trim().split(/\s+/)[0]);
+          pending.punished = !!first && moveUci(first) === u;
+        }
       }
     }
     let next = node ? node.kids[u] : null;

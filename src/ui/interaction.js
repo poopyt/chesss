@@ -7,10 +7,12 @@ import { S } from "../state.js";
 import { boardPos, doMove, exitReview, renderBoard, resetTo, reviewing } from "./board.js";
 import { setCoach } from "./coach.js";
 import { cancelDiagnosis, diagnose, whyHtml } from "./diagnosis.js";
-import { drillCorrect, drillWrong } from "./drills.js";
+import { drillCanMove, drillUserMove } from "./drills.js";
+import { surpriseActive, surpriseLive, surpriseMove } from "./surprise.js";
 import { lessonMoves, playStudentMove, studentToMove, wrongMove } from "./lesson.js";
 import { PNAME, pieceSvg } from "./pieces.js";
 import { checkEnd, engineMove, playOutcome } from "./play.js";
+import { boardCoach } from "./explorer.js";
 import { esc, moveLabel } from "../util.js";
 export function initInteraction() {
   boardEl.addEventListener("click", function (ev) {
@@ -22,11 +24,12 @@ export function initInteraction() {
 export function canMoveNow() {
   // stepping back is a look, not a take-back: only Explore, where branching off
   // is the whole point, lets you move from a position you have stepped back to
-  if (reviewing()) return S.mode === "explore";
-  if (S.mode === "explore") return true;
+  if (reviewing()) return S.mode === "explore" || S.mode === "board";
+  if (S.mode === "explore" || S.mode === "board") return true;
   if (S.mode === "play") return S.pos.turn === (S.playSide === "white" ? E.WHITE : E.BLACK) && !playOutcome();
+  if (S.phase === "side") return drillCanMove(); // a drill needs no lesson
+  if (surpriseActive()) return surpriseLive();
   if (!S.lesson || S.finished) return false;
-  if (S.phase === "side") return studentToMove() && S.drillStep < S.drillSeq.length;
   return studentToMove();
 }
 export function onSquare(sq) {
@@ -110,6 +113,11 @@ export function userMove(m) {
     if (!checkEnd()) engineMove();
     return;
   }
+  if (S.mode === "board") {
+    doMove(m); // both sides, nothing replies
+    boardCoach();
+    return;
+  }
   if (S.mode === "explore" && !S.op) {
     doMove(m); // a free board: there is no repertoire to be off
     exploreCoach();
@@ -150,9 +158,11 @@ export function userMove(m) {
     S.timer = null;
   }
   if (S.phase === "side") {
-    if (S.finished) return;
-    if (san === S.drillSeq[S.drillStep]) drillCorrect(m, san, false);
-    else drillWrong(m, san);
+    drillUserMove(m, san);
+    return;
+  }
+  if (surpriseLive()) {
+    surpriseMove(m, san);
     return;
   }
   const want = lessonMoves()[S.path.length];

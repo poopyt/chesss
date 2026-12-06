@@ -5,3 +5,4 @@ playwright-report/
 coverage/
 .DS_Store
 *.log
+tools/verify/out/

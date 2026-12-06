@@ -19,7 +19,7 @@ export default [
     rules: { "no-irregular-whitespace": "off" },
   },
   {
-    files: ["tests/**/*.{js,mjs}", "*.config.js"],
+    files: ["tests/**/*.{js,mjs}", "tools/**/*.{js,mjs}", "*.config.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: { ...globals.node, ...globals.browser } },
   },
 ];

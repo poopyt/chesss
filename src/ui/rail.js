@@ -4,7 +4,7 @@
 import * as E from "../engine/index.js";
 import { Analyzer, fmtCp, uciLineToSan, uciToMove, whiteCp } from "../analyzer.js";
 import { opOfLesson, prog, reviewQueue } from "../course/progress.js";
-import { BOOK, fenKey, groupIsOpen, groupKey, lessonList, sidelinesFor } from "../course/repertoire.js";
+import { BOOK, fenKey, groupIsOpen, groupKey, lessonList } from "../course/repertoire.js";
 import { pane } from "../dom.js";
 import { G } from "../games/state.js";
 import { gClick, gCount, gCountTip, renderGames } from "../games/view.js";
@@ -17,6 +17,9 @@ import { setCoach } from "./coach.js";
 import { reviewAt, setMode } from "./controls.js";
 import { showRefutation, whyHtml } from "./diagnosis.js";
 import { canMoveNow, userMove } from "./interaction.js";
+import { boardPanel } from "./explorer.js";
+import { courseDrills } from "../course/drills.js";
+import { dueDrills, drillPanel, lessonDrills, lessonDrillsDone, practiceList, startDrills } from "./drills.js";
 import { focusBoard, lessonMoves, noteAt, startLesson, startOpening } from "./lesson.js";
 import { persist } from "./session.js";
 import { esc, escMoves, gPct, moveLabel } from "../util.js";
@@ -70,8 +73,10 @@ export function lessonRow(op, l, num, path) {
     '<span class="pip ' +
     (p.test >= 80 ? "done" : cur && S.phase === "test" ? "now" : "") +
     '">T</span>' +
-    (sidelinesFor(op, l).length
-      ? '<span class="pip ' + (p.side ? "done" : cur && S.phase === "side" ? "now" : "") + '">S</span>'
+    (lessonDrills(op, l).length
+      ? '<span class="pip ' +
+        (lessonDrillsDone(op, l) ? "done" : cur && S.phase === "side" ? "now" : "") +
+        '" title="drills: the mistakes to punish and the traps to avoid in this line">D</span>'
       : "") +
     "</span></button>"
   );
@@ -103,8 +108,28 @@ export function renderCourse() {
   }
   // what to work on now, before the catalogue of everything
   const q = reviewQueue(6);
-  if (q.length) {
-    h += '<div class="h">Review — ' + q.length + (q.length === 6 ? "+" : "") + " waiting</div>";
+  const dd = dueDrills();
+  if (q.length || dd.length) {
+    const n = q.length + dd.length;
+    h += '<div class="h">Review — ' + n + (q.length === 6 ? "+" : "") + " waiting</div>";
+    if (dd.length)
+      h +=
+        '<button class="rev k-drill" data-drills-due="1"><span class="t">' +
+        dd.length +
+        " drill" +
+        (dd.length === 1 ? "" : "s") +
+        " to practise<small>" +
+        esc(
+          dd
+            .slice(0, 3)
+            .map((x) => x.d.name)
+            .join(" \u00b7 "),
+        ) +
+        '</small></span><span class="w">' +
+        dd.filter((x) => x.why === "failed").length +
+        " missed last time \u00b7 " +
+        dd.filter((x) => x.why === "due").length +
+        " due</span></button>";
     q.forEach(function (r) {
       const missTxt = r.p.miss.length
         ? "missed " +
@@ -142,6 +167,22 @@ export function renderCourse() {
     });
     h += '<div class="h">' + escMoves(op.name) + " \u2014 lessons</div>";
     h += '<div class="progwrap"><i style="width:' + Math.round((100 * done) / list.length) + '%"></i></div>';
+    const drills = practiceList(op, Infinity);
+    if (drills.length) {
+      const learnedN = drills.filter((x) => x.p.streak > 0).length;
+      const waiting = drills.filter((x) => x.why !== "later").length;
+      h +=
+        '<button class="rev k-drill" data-practise="' +
+        op.id +
+        '"><span class="t">Drills: punish their mistakes, avoid the traps<small>' +
+        drills.length +
+        " in this opening \u00b7 " +
+        learnedN +
+        " learned</small></span>" +
+        '<span class="w">' +
+        (waiting ? "practise " + Math.min(waiting, 10) + " now" : "all learned \u00b7 practise again") +
+        "</span></button>";
+    }
     if (op._groups) {
       h += '<div class="split">Grouped by ' + escMoves(op._groupBy) + "</div>";
       let fam = null;
@@ -398,7 +439,7 @@ function yourGames(P) {
       '<div class="h">In your games</div><div class="empty">None of your games reached this position.' + note + "</div>"
     );
   const ply = shownPly();
-  const playable = S.mode === "explore";
+  const playable = S.mode === "explore" || S.mode === "board";
   let h = "";
   for (const c of ["w", "b"]) {
     const moves = [...at[c].entries()].sort((x, y) => y[1].n - x[1].n);
@@ -441,7 +482,9 @@ export function renderLine() {
   const hide = S.mode === "course" && S.phase === "test" && !S.finished;
   const P = boardPos();
   let h = trapCards(P) + movesSoFar();
-  if (S.mode === "course" && S.lesson) h += lessonScore(hide);
+  if (S.mode === "board") h += boardPanel(P);
+  else if (S.mode === "course" && S.phase === "side" && S.drill) h += drillPanel();
+  else if (S.mode === "course" && S.lesson) h += lessonScore(hide);
   else if (S.op) h += continuations();
   else if (!G.stats)
     h +=
@@ -494,9 +537,24 @@ export function renderIdeas() {
     '<div class="h">Common mistake</div><div class="card warn"><p style="color:var(--ink)">' +
     esc(o.pitfall) +
     "</p></div>";
-  if (o.traps && o.traps.length) {
-    h += '<div class="h">Traps to know</div>';
-    o.traps.forEach(function (t) {
+  // the drills first, then what is worth knowing but not drilled
+  const drillIds = new Set(
+    courseDrills()
+      .filter((d) => d.op === o)
+      .map((d) => d.t),
+  );
+  const sections = [
+    ["Drills: their mistakes and your traps", (t) => drillIds.has(t)],
+    ["Easy wins: several moves punish these", (t) => t.kind === "easy"],
+    ["Inaccuracies to exploit", (t) => t.kind === "inaccuracy"],
+    ["Practical tries", (t) => t.kind === "practical"],
+    ["Awaiting verification", (t) => !drillIds.has(t) && (t.kind || "forced") === "forced"],
+  ];
+  for (const [title, test] of sections) {
+    const list = (o.traps || []).filter(test);
+    if (!list.length) continue;
+    h += '<div class="h">' + title + "</div>";
+    for (const t of list) {
       h +=
         '<div class="cite"><div class="w">' +
         esc(t.name) +
@@ -507,11 +565,12 @@ export function renderIdeas() {
         "</div>" +
         '<div class="n">' +
         esc(t.why) +
+        (t.caveat ? '<span class="drill-caveat">' + esc(t.caveat) + "</span>" : "") +
         "</div>" +
         '<button class="mini" data-setup="' +
         esc(t.name) +
         '" style="margin-top:6px">Show me</button></div>';
-    });
+    }
   }
   h += '<div class="h">Sources</div>';
   o.reading.forEach(function (r) {
@@ -592,6 +651,22 @@ export function renderEngine() {
 }
 function onRailClick(ev) {
   if (gClick(ev)) return;
+  if (ev.target.closest("[data-drills-due]")) {
+    startDrills(
+      dueDrills().map((x) => x.d),
+      { origin: "review", title: "Drills due" },
+    );
+    return;
+  }
+  const pr = ev.target.closest("[data-practise]");
+  if (pr) {
+    const op = BOOK.find((o) => o.id === pr.getAttribute("data-practise"));
+    startDrills(
+      practiceList(op).map((x) => x.d),
+      { origin: "practice", op },
+    );
+    return;
+  }
   const rv = ev.target.closest("[data-review]");
   if (rv) {
     const rid = rv.getAttribute("data-review"),
@@ -624,7 +699,7 @@ function onRailClick(ev) {
       ? "learn"
       : pr.test < 80
         ? "test"
-        : sidelinesFor(S.op, S.op._byId[id]).length && !pr.side
+        : lessonDrills(S.op, S.op._byId[id]).length && !lessonDrillsDone(S.op, S.op._byId[id])
           ? "side"
           : "learn";
     startLesson(S.op.id, id, ph);
@@ -636,7 +711,15 @@ function onRailClick(ev) {
     const m = g.hasAttribute("data-go")
       ? P.moveFromSan(g.getAttribute("data-go"))
       : uciToMove(P, g.getAttribute("data-xmove"));
-    if (m && (S.mode === "explore" || (S.mode === "play" && canMoveNow()))) userMove(m);
+    if (m && (S.mode === "explore" || S.mode === "board" || (S.mode === "play" && canMoveNow()))) userMove(m);
+    return;
+  }
+  const ol = ev.target.closest("[data-open-lesson]");
+  if (ol) {
+    const [opId, lineId] = ol.getAttribute("data-open-lesson").split("|");
+    const pr = prog(lineId);
+    S.tab = "course";
+    startLesson(opId, lineId, pr.learn ? "test" : "learn");
     return;
   }
   const pl = ev.target.closest("[data-ply]");

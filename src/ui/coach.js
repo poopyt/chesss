@@ -2,6 +2,7 @@
    Coach
    ============================================================ */
 import { S } from "../state.js";
+import { drillPhase } from "./drills.js";
 import { lessonMoves, noteAt } from "./lesson.js";
 import { esc, escMoves, moveLabel } from "../util.js";
 export function setCoach(lbl, txt, kind, sub, acts, why, phase) {
@@ -63,7 +64,7 @@ export function prevFor(i) {
 }
 export function phaseLabel() {
   if (S.mode !== "course" || !S.lesson) return "";
-  if (S.phase === "side") return "SIDELINE \u00b7 " + (S.drillIdx + 1) + "/" + S.drills.length;
+  if (S.phase === "side") return drillPhase();
   return (
     (S.phase === "learn" ? "LEARN" : "TEST") +
     " \u00b7 " +

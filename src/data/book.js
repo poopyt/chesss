@@ -342,17 +342,20 @@ export const BOOK = [
     ],
     traps: [
       {
+        id: "legal-s-mate",
         name: "Legal's Mate",
-        kind: "forced",
+        kind: "practical",
         pre: "e4 e5 Nf3 Nc6 Bc4 d6 Nc3",
         bad: "Bg4",
         why: "Pinning the knight looks natural, but the pin is fake: the queen behind it is worth less than the mating net in front of it. White gives up the queen with Nxe5 and finishes with three minor pieces. Sire de Legal played it in Paris around 1750 and it has been catching players ever since \u2014 the root cause is that Black has made two pawn moves and one bishop move while White has three pieces out.",
+        caveat: "Stockfish 19 rates 3...Bg4 as no mistake at all: the mate only happens if Black then takes the queen.",
         pun: "h3 Bh5 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#",
         best: "Nf6",
         bestWhy:
           "Just develop. 4...Nf6 is fine, and if you want the pin later, play it only when Nxe5 does not come with tempo on f7.",
       },
       {
+        id: "blackburne-shilling-gambit",
         name: "Blackburne Shilling Gambit",
         kind: "forced",
         pre: "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5",
@@ -364,16 +367,20 @@ export const BOOK = [
           "5.Bxf7+! is the refutation of the whole gambit: the king is dragged out with check, and although Black can then take the knight on e5, the stranded king pays for it. Better still, decline at move four with 4.c3 or 4.Nxd4.",
       },
       {
+        id: "italian-gambit-taking-with-the-knight",
         name: "Italian Gambit: taking with the knight",
-        kind: "forced",
+        kind: "practical",
         pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 d4",
         bad: "Nxd4",
         why: "Recapturing with the knight abandons e5 and leaves f7 attacked twice. White wins the pawn back with a fork on the king and rook available in several lines.",
+        caveat:
+          "Stockfish 19 rates the position after 4...Nxd4 as level: with accurate defence Black is fine, so this is a trap only over the board.",
         pun: "Nxe5 Ne6 Bxe6 fxe6 Qh5+ g6",
         best: "Bxd4",
         bestWhy: "4...Bxd4! is best — Black trades off the attacker of f7 and equalises comfortably after 5.Nxd4 Nxd4.",
       },
       {
+        id: "fried-liver-invitation",
         name: "Fried Liver invitation",
         kind: "practical",
         pre: "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5",
@@ -387,14 +394,13 @@ export const BOOK = [
           "5...Na5! is the Polerio Defence and the main line: Black gives the pawn back to chase the bishop off the a2–g8 diagonal, which removes the whole sacrifice.",
       },
       {
+        id: "m-ller-one-greedy-move-too-many",
         name: "Møller: one greedy move too many",
-        kind: "practical",
+        kind: "forced",
         pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Nc3 Nxe4 O-O Nxc3 bxc3 Bxc3 Qb3",
         bad: "Bxa1",
         why: "There is a difference between taking a pawn and taking a rook. Once the bishop goes to a1 it is out of play for the rest of the game, and White crashes through on f7 with a winning attack. Black can defend more stubbornly than the classical line below, but he is playing without a bishop and against every piece White owns — the textbook illustration of development over material.",
-        pun: "Bxf7+ Kf8 Bg5 Ne7 Ne5 Bxd4 Bg6",
-        caveat:
-          "Black is a rook up here and a computer would defend it. Over the board, against Bg5, Ne5 and Bg6 with the king on f8, almost nobody does.",
+        pun: "Bxf7+ Kf8 Bg5 Nxd4 Qa3+ Kxf7 Bxd8",
         best: "d5",
         bestWhy:
           "Black must stop grabbing and play 10...d5!, returning material to block the b3–f7 diagonal and complete development.",
@@ -662,6 +668,7 @@ export const BOOK = [
     ],
     traps: [
       {
+        id: "noah-s-ark-trap",
         name: "Noah's Ark Trap",
         kind: "forced",
         pre: "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4",
@@ -673,21 +680,25 @@ export const BOOK = [
           "White should play 5.c3 or 5.O-O rather than the immediate 5.d4, keeping the bishop's retreat available before opening the position.",
       },
       {
+        id: "tarrasch-trap-steinitz-defence",
         name: "Tarrasch Trap (Steinitz Defence)",
-        kind: "forced",
+        kind: "inaccuracy",
         pre: "e4 e5 Nf3 Nc6 Bb5 d6 d4 Bd7 Nc3 Nf6 O-O Be7 Re1",
         bad: "O-O",
         why: "Castling here loses a pawn to a standard e-file motif: the e5 pawn is defended by pieces that turn out to be overloaded once the bishop on b5 removes the knight. Tarrasch demonstrated it repeatedly around 1900 and it remains the reason the Old Steinitz has a bad reputation.",
+        caveat: "Stockfish 19 rates the line as winning White about a pawn: worth knowing, but not decisive.",
         pun: "Bxc6 Bxc6 dxe5 dxe5 Qxd8 Raxd8 Nxe5",
         best: "exd4",
         bestWhy: "Black must release the central tension with 7...exd4 first, and only then complete development.",
       },
       {
+        id: "the-exchange-pawn-grab",
         name: "The Exchange pawn-grab",
-        kind: "forced",
+        kind: "inaccuracy",
         pre: "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6",
         bad: "Nxe5",
         why: "The e5 pawn is only apparently free. Black regains it immediately with a central queen fork hitting the knight on e5 and the pawn on e4, and White has simply given up the bishop pair for nothing.",
+        caveat: "Stockfish 19 rates the grab as costing White only about 0.5 of a pawn.",
         pun: "Qd4 Nf3 Qxe4+",
         best: "O-O",
         bestWhy:
@@ -1247,17 +1258,20 @@ export const BOOK = [
     ],
     traps: [
       {
+        id: "o-kelly-the-automatic-3-d4",
         name: "O'Kelly: the automatic 3.d4",
-        kind: "positional",
+        kind: "inaccuracy",
         pre: "e4 c5 Nf3 a6",
         bad: "d4",
         why: "Not a blunder \u2014 an inaccuracy, and a good illustration of why move order matters. The whole point of 2...a6 is that it takes b5 away from the knight, so after the usual trade Black plays ...e5 with tempo and White's knight has no good square. Against 2...a6 the Open Sicilian is simply less attractive than usual.",
+        caveat: "Stockfish 19 rates the difference at about 0.3 of a pawn.",
         pun: "cxd4 Nxd4 e5 Nb3 Nf6 Nc3 Bb4",
         best: "c3",
         bestWhy:
           "3.c3 or 3.Bc4 is the point. Transpose to an Alapin, where ...a6 is a wasted move rather than a useful one.",
       },
       {
+        id: "magnus-smith-trap",
         name: "Magnus Smith Trap",
         kind: "forced",
         pre: "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Bc4 g6 Nxc6 bxc6 e5",
@@ -1269,6 +1283,7 @@ export const BOOK = [
           "8...Nd7 is forced, and after 9.exd6 exd6 10.O-O White is simply better. The real fix is earlier: play 6...e6 to blunt the diagonal before fianchettoing.",
       },
       {
+        id: "najdorf-the-truly-poisoned-pawn",
         name: "Najdorf: the truly poisoned pawn",
         kind: "forced",
         pre: "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bg5 e6 f4 Qb6 a3",
@@ -1280,17 +1295,20 @@ export const BOOK = [
           "Against 8.a3 Black should simply develop. The pawn is not going anywhere and the queen belongs back on c7.",
       },
       {
+        id: "siberian-trap",
         name: "Siberian Trap",
         kind: "forced",
         pre: "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4",
         bad: "h3",
         why: "The natural kick loses the queen outright. Black's knight lands on d4 with a discovered attack on the queen and a mate threat on h2 at the same time — the queen and the mate cannot both be answered. Declining the knight does not help either \u2014 White simply loses a piece instead. It has caught players in tournament practice at least three times.",
         pun: "Nd4 Nxd4 Qh2#",
+        lines: ["Nd4 hxg4 Nxe2+"],
         best: "Nb5",
         bestWhy: "9.Nb5! is the recommended move, hitting the queen and gaining the tempo White needs to defend h2.",
         side: "white",
       },
       {
+        id: "dragon-the-premature-ng4",
         name: "Dragon: the premature ...Ng4",
         kind: "forced",
         pre: "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3",
@@ -1301,17 +1319,19 @@ export const BOOK = [
         bestWhy: "6...Bg7 first. In the Dragon, ...Ng4 only works once ...Nc6 has taken the b5 square away.",
       },
       {
-        name: "Alapin: recapturing before trading",
+        id: "alapin-recapturing-before-trading",
+        name: "Alapin: grabbing d4 with a loose bishop",
         kind: "forced",
-        pre: "e4 c5 c3 d5 exd5 Qxd5 d4 Nc6 Nf3 Bg4 Be2 cxd4 cxd4 Nxd4 Nxd4",
-        bad: "Qxd4",
-        why: "Black wins the pawn correctly but takes the pieces back in the wrong order. With a bishop still sitting on g4 unprotected, recapturing on d4 hands White a free tempo to snap it off. Always resolve the loose piece first — this is the most common way club players lose material in an equal position.",
-        pun: "Bxg4",
-        best: "Bxe2",
-        bestWhy:
-          "8...Bxe2! first. After 9.Qxe2 Qxd4 the position is completely equal — the same pawn, without giving away a bishop.",
+        pre: "e4 c5 c3 d5 exd5 Qxd5 d4 Nc6 Nf3 Bg4 Be2 cxd4 cxd4",
+        bad: "Nxd4",
+        why: "The d4 pawn looks free, but the bishop on g4 is loose. After 8.Nxd4 Black cannot win the piece back: 8...Qxd4 9.Bxg4 takes the bishop, and 8...Bxe2 9.Nxe2! moves the knight out of the queen's reach with the bishop gone. Either way Black has given a piece for a pawn. When a piece is loose, deal with it before grabbing anything.",
+        pun: "Nxd4 Qxd4 Bxg4",
+        lines: ["Nxd4 Bxe2 Nxe2"],
+        best: "e6",
+        bestWhy: "7...e6 first: the bishop on g4 is covered, and d4 can be attacked again once Black has developed.",
       },
       {
+        id: "the-fork-trick-that-isn-t",
         name: "The fork trick that isn't",
         kind: "forced",
         pre: "e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3",
@@ -1472,33 +1492,41 @@ export const BOOK = [
     ],
     traps: [
       {
+        id: "the-frankenstein-trap-5-nc6",
         name: "The Frankenstein trap: 5...Nc6??",
-        kind: "forced",
+        kind: "practical",
         pre: "e4 e5 Nc3 Nf6 Bc4 Nxe4 Bxf7+ Kxf7 Nxe4",
         bad: "Nc6",
         why: "A natural developing move that loses on the spot. The king on f7 is still exposed, and White has a forced mating attack: the checks never stop until the queen infiltrates on d5. This is exactly the kind of position where 'develop a piece' is the wrong instinct \u2014 king safety comes first.",
+        caveat:
+          "Stockfish 19 rates 5...Nc6 as playable (about level): the punishment shown works only against inaccurate defence.",
         pun: "Qf3+ Kg8 Ng5 Qxg5 Qd5#",
         best: "d5",
         bestWhy:
           "5...d5! is forced \u2014 hit the knight and claim the centre before doing anything else. Only after 6.Nc3 (or 6.Qh5+ g6 7.Qd3) does Black finish development.",
       },
       {
+        id: "grabbing-the-gambit-pawn",
         name: "Grabbing the gambit pawn",
-        kind: "forced",
+        kind: "inaccuracy",
         pre: "e4 e5 Nc3 Nf6 f4",
         bad: "exf4",
         why: "Objectively playable in isolation, but in practice this is the single most common way club players lose to the Vienna Gambit. White gets a King's Gambit where the knight is already on c3 and the e-pawn can advance with tempo \u2014 strictly better for White than the normal King's Gambit, where this tempo does not exist.",
+        caveat:
+          "Stockfish 19 rates the grab as costing Black about 0.8 of a pawn: White gets the better game, not a won one.",
         pun: "e5 Ng8 Nf3",
         best: "d5",
         bestWhy:
           "3...d5! is the modern main line \u2014 hit back in the centre immediately rather than accepting the pawn.",
       },
       {
+        id: "retreating-the-wrong-way",
         name: "Retreating the wrong way",
-        kind: "forced",
+        kind: "inaccuracy",
         pre: "e4 e5 Nc3 Nf6 Bc4 Nxe4 Qh5",
         bad: "Ng5",
         why: "The knight looks like it is escaping both threats at once, but it walks into a direct central strike. White wins the pawn back immediately with a clearly better game \u2014 the knight on g5 does nothing to defend e5 or hold back d4.",
+        caveat: "Stockfish 19 rates this as worth about 1.1 of a pawn to White.",
         pun: "d4 Ne6 dxe5",
         best: "Nd6",
         bestWhy:
@@ -1798,6 +1826,7 @@ export const BOOK = [
     ],
     traps: [
       {
+        id: "the-fork-trick-that-isn-t",
         name: "The fork trick that isn't",
         kind: "forced",
         pre: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O",
@@ -1810,8 +1839,9 @@ export const BOOK = [
       },
 
       {
+        id: "averbakh-the-e5-that-loses-material",
         name: "Averbakh: the ...e5 that loses material",
-        kind: "practical",
+        kind: "inaccuracy",
         pre: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Be2 O-O Bg5",
         bad: "e5",
         why: "The move that makes every other King's Indian work is the one move that fails here, and this is the entire reason 6.Bg5 exists. After 7.dxe5 dxe5 8.Qxd8 Rxd8 9.Nd5 the knight hits f6 and c7 at once while the bishop on g5 pins the defender.",
@@ -2077,6 +2107,7 @@ export const BOOK = [
     ],
     traps: [
       {
+        id: "developing-into-d4xc5",
         name: "Developing into d4xc5",
         kind: "forced",
         pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 d4",
@@ -2089,6 +2120,7 @@ export const BOOK = [
       },
 
       {
+        id: "the-fork-trick-that-costs-a-piece",
         name: "The fork trick that costs a piece",
         kind: "forced",
         pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d4",
@@ -2101,8 +2133,9 @@ export const BOOK = [
       },
 
       {
+        id: "d5-one-move-too-early",
         name: "...d5 one move too early",
-        kind: "positional",
+        kind: "forced",
         pre: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3",
         bad: "d5",
         why: "...d5 is the move that equalises the Italian — but only once it is prepared. Played immediately it drops a pawn for nothing: 5.exd5 Na5 6.Qa4+ and the fork on a5 and e5 means Black never regains it. The break needs ...c6 and a knight on g6 behind it first.",
@@ -2313,6 +2346,7 @@ export const BOOK = [
     ],
     traps: [
       {
+        id: "mate-in-one-in-the-vienna",
         name: "Mate in one in the Vienna",
         kind: "forced",
         pre: "e4 e5 Nc3 Nf6 Bc4 Nxe4 Qh5",

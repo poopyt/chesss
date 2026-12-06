@@ -5,7 +5,8 @@
 // without having to play each one through by hand.
 import { describe, expect, it } from "vitest";
 import * as E from "../../src/engine/index.js";
-import { BOOK, lessonList, sidelinesFor } from "../../src/course/repertoire.js";
+import { BOOK, lessonList } from "../../src/course/repertoire.js";
+import { allDrillEntries, courseDrills, drillsForLesson, evalFor } from "../../src/course/drills.js";
 import { BOOK as RAW_BOOK } from "../../src/data/book.js";
 import { MORE } from "../../src/data/more.js";
 import { SIDELINES } from "../../src/data/sidelines.js";
@@ -108,23 +109,51 @@ describe("traps and sidelines", () => {
     }
   });
 
-  it("every drilled sideline is reached by at least one lesson", () => {
+  // Drills whose position lies one move off the course's lines: they are
+  // practised from the opening's drill sessions, not met in a lesson. A new
+  // drill that no lesson reaches has to be added here on purpose.
+  const PRACTICE_ONLY = [
+    "italian:blackburne-shilling-gambit",
+    "ruy:noah-s-ark-trap",
+    "sicilian:magnus-smith-trap",
+    "sicilian:najdorf-the-truly-poisoned-pawn",
+    "sicilian:siberian-trap",
+    "sicilian:alapin-recapturing-before-trading",
+    "e5-answers:mate-in-one-in-the-vienna",
+  ];
+  it("every verified drill is reached by a lesson, or is known to be practice-only", () => {
+    for (const d of courseDrills()) {
+      const reached = d.op.lines.some((l) => drillsForLesson(d.op, l).includes(d));
+      expect(reached || PRACTICE_ONLY.includes(d.id), d.id).toBe(true);
+    }
+  });
+
+  it("extra drill lines start from the mistake and are legal", () => {
     for (const op of BOOK) {
-      for (const t of op._sides) {
-        expect(op.lines.some((l) => sidelinesFor(op, l).includes(t))).toBe(true);
+      for (const t of op.traps || []) {
+        for (const line of t.lines || []) {
+          const pos = new E.Position();
+          replay(toks(t.pre), pos);
+          replay([t.bad], pos);
+          expect(replay(toks(line), pos), t.name + ": " + line).toBeNull();
+        }
       }
     }
   });
 
-  it("a drill's punishment starts with the student's move", () => {
-    for (const op of BOOK) {
-      for (const t of op._sides) {
-        const plies = toks(t.pre).length + 1; // after the opponent's mistake
-        const studentIsWhite = op.side !== "black";
-        expect(plies % 2 === 0, `${op.id}: ${t.name}`).toBe(studentIsWhite);
-        expect(t.pun, `${op.id}: ${t.name}`).toBeTruthy();
-      }
+  it("every drill entry is verified by Stockfish for the moves it has now", () => {
+    // `npm run verify:sidelines -- --write` refreshes src/data/drill-evals.js
+    for (const x of allDrillEntries()) {
+      if ((x.t.kind || "forced") !== "forced") continue;
+      const ev = evalFor(x.id, x.t);
+      expect(ev, x.id + " has no current verification").toBeTruthy();
+      expect(ev.ok, x.id + ": " + (ev.problems || []).join("; ")).toBe(true);
     }
+  });
+
+  it("uses only the kinds the app knows", () => {
+    for (const x of allDrillEntries())
+      expect(["forced", "inaccuracy", "practical", "easy"]).toContain(x.t.kind || "forced");
   });
 });
 

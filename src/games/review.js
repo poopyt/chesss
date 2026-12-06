@@ -43,6 +43,7 @@ export function reviewPlan(g, a, rep) {
   const start = Math.min(leaves, end);
   const steps = [];
   const judged = [];
+  const opp = [];
   const pos = new E.Position();
   for (let i = 0; i <= Math.max(stop, end); i++) {
     if (i >= start) steps.push({ ply: i, fen: pos.fen(), key: positionKey(pos) });
@@ -51,9 +52,9 @@ export function reviewPlan(g, a, rep) {
     if (!m) break;
     const mine = (i % 2 === 0) === (g.c === "w");
     pos.make(m);
-    if (mine && i >= start && i < stop && !course[positionKey(pos)]) judged.push(i);
+    if (i >= start && i < stop && !course[positionKey(pos)]) (mine ? judged : opp).push(i);
   }
-  return { steps, judged, end };
+  return { steps, judged, opp, end };
 }
 
 /**
@@ -63,7 +64,9 @@ export function reviewPlan(g, a, rep) {
  * Returns the record kept with the game:
  *   { v: 1, s: first ply reviewed, to: last ply scored,
  *     e: score at the end of the opening from the player's side (cp, ±1000),
- *     m: [[ply, winning chances lost, centipawns lost, engine's move], ...] }
+ *     m: [[ply, winning chances lost, centipawns lost, engine's move], ...],
+ *     o: [[ply, chances they threw away, chances your reply gave back,
+ *          the engine's reply], ...]  the opponent's mistakes }
  */
 export function judgeReview(g, plan, evals) {
   const white = g.c === "w";
@@ -76,6 +79,20 @@ export function judgeReview(g, plan, evals) {
     const pct = loss.mate === "allows" ? Math.max(loss.pct, LIMITS.blunder) : loss.pct;
     if (classify(pct)) marks.push([ply, Math.round(pct), loss.cp, b.best || ""]);
   }
+  // the opponent's mistakes, and what your reply made of each
+  const opp = [];
+  for (const ply of plan.opp || []) {
+    const b = evals.get(ply);
+    const a = evals.get(ply + 1);
+    const c = evals.get(ply + 2);
+    if (!b || !a || !c) continue;
+    const theirs = moveLoss(b.cp, a.cp, !white);
+    const theirPct = theirs.mate === "allows" ? Math.max(theirs.pct, LIMITS.blunder) : theirs.pct;
+    if (theirPct < LIMITS.mistake) continue;
+    const mine = moveLoss(a.cp, c.cp, white);
+    const back = mine.mate === "misses" ? Math.max(mine.pct, theirPct) : mine.pct;
+    opp.push([ply, Math.round(theirPct), Math.round(back), a.best || ""]);
+  }
   const scored = [...evals.keys()].sort((x, y) => x - y);
   const to = scored.length ? scored[scored.length - 1] : plan.end;
   const at = evals.get(plan.end) || evals.get(to);
@@ -86,10 +103,18 @@ export function judgeReview(g, plan, evals) {
     to,
     e: Math.max(-1000, Math.min(1000, Math.round(mineCp))),
     m: marks.slice(0, MAX_MARKS),
+    o: opp.slice(0, MAX_MARKS),
   };
 }
 
 /** True once a score means the opening is over: one side is clearly winning. */
+/** An opponent's mistake you did not cash in: your reply gave back at least
+    half of what it threw away, and at least an inaccuracy's worth. */
+export function missedPunishment(o) {
+  const [, theirs, back] = o;
+  return back >= Math.max(LIMITS.inaccuracy, theirs / 2);
+}
+
 export function decided(cp) {
   return Math.abs(cp) >= DECIDED_CP;
 }

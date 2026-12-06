@@ -2,7 +2,7 @@
    into a map from position to name, so a game is named by the position it
    reaches, whatever the move order. */
 import * as E from "../engine/index.js";
-import { positionKey, resolveSan } from "./moves.js";
+import { moveUci, positionKey, resolveSan } from "./moves.js";
 
 export function ecoName(parts, colon) {
   if (colon === 0 || parts.length <= colon) return parts.join(", ");
@@ -13,12 +13,19 @@ export function ecoName(parts, colon) {
  * Unpacks the table. It is written relative to the entry before it (see
  * tools/build-eco.py), so walking it in order needs one board, stepped back
  * to the moves two neighbours share and forward through the rest.
- * Returns { byKey: { positionKey: { eco, name, fam, ply } }, n, failed }.
+ * Returns { byKey, tree, n, failed }:
+ *   byKey  positionKey -> { eco, name, fam, ply } for every named position
+ *   tree   positionKey -> { n, via, kids } for every position on a named
+ *          line: n named lines pass through it, `via` is the most general
+ *          of them (the shortest), and kids maps each move that stays in
+ *          the table (UCI) to { san, key }
  */
 export function buildEcoDb(text) {
-  const db = { byKey: Object.create(null), n: 0, failed: 0 };
+  const db = { byKey: Object.create(null), tree: Object.create(null), n: 0, failed: 0 };
   const pos = new E.Position();
   const made = [];
+  const keys = [positionKey(pos)]; // keys[i]: the position after i moves of `made`
+  const treeNode = (k) => db.tree[k] || (db.tree[k] = { n: 0, via: null, kids: Object.create(null) });
   let dic = [];
   let pm = [];
   let pn = [];
@@ -44,6 +51,7 @@ export function buildEcoDb(text) {
     while (made.length > c) {
       pos.unmake();
       made.pop();
+      keys.pop();
     }
     let ok = true;
     for (let a = c; a < full.length; a++) {
@@ -52,8 +60,14 @@ export function buildEcoDb(text) {
         ok = false;
         break;
       }
+      const san = pos.san(m);
+      const uci = moveUci(m);
       pos.make(m);
       made.push(full[a]);
+      const k = positionKey(pos);
+      const parent = treeNode(keys[keys.length - 1]);
+      if (!parent.kids[uci]) parent.kids[uci] = { san, key: k };
+      keys.push(k);
     }
     pm = full;
     pn = parts;
@@ -63,12 +77,53 @@ export function buildEcoDb(text) {
       continue;
     }
     const k = positionKey(pos);
+    const entry = { eco, name: ecoName(parts, colon), fam: parts[0], ply: full.length };
     if (!db.byKey[k]) {
-      db.byKey[k] = { eco, name: ecoName(parts, colon), fam: parts[0], ply: full.length };
+      db.byKey[k] = entry;
       db.n++;
+    }
+    for (const pk of keys) {
+      const node = treeNode(pk);
+      node.n++;
+      if (!node.via || entry.ply < node.via.ply) node.via = entry;
     }
   }
   return db;
+}
+
+/**
+ * The opening a line of play is in: the deepest named position along it.
+ * `keys` are the position keys from the start, the current one last.
+ * Returns { named, at, inTable }: the name and the ply it was reached at,
+ * and whether the current position is still on a named line.
+ */
+export function openingOf(db, keys) {
+  let named = null;
+  let at = -1;
+  keys.forEach((k, i) => {
+    if (db.byKey[k]) {
+      named = db.byKey[k];
+      at = i;
+    }
+  });
+  const last = keys[keys.length - 1];
+  return { named, at, inTable: !!db.tree[last] };
+}
+
+/** The moves from a position that continue into named theory, most
+    travelled first, each with the name it leads to and how many named
+    lines lie beyond it. */
+export function ecoContinuations(db, key) {
+  const node = db.tree[key];
+  if (!node) return [];
+  return Object.entries(node.kids)
+    .map(([uci, kid]) => {
+      const t = db.tree[kid.key];
+      const here = db.byKey[kid.key];
+      const to = here || (t && t.via);
+      return { uci, san: kid.san, n: t ? t.n : 0, name: to ? to.name : "", eco: to ? to.eco : "", named: !!here };
+    })
+    .sort((a, b) => b.n - a.n);
 }
 
 let cached = null;
