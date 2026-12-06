@@ -68,6 +68,36 @@ test.describe("analysing chess.com games", () => {
     await expect(page.locator("#pane")).toContainText("you punished it 1 of 2");
   });
 
+  test("the Overview lists the openings to add to the course", async ({ page }) => {
+    // no clipboard here, so the list is shown to copy by hand
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: () => Promise.reject(new Error("blocked")) },
+      });
+    });
+    await mockChessCom(page);
+    await open(page);
+    await fetchGames(page);
+    await expect(page.locator(".gadd-sum")).toContainText(`10 of ${SPECS.length} games`);
+    const sicilian = page.locator(".rev.k-gap", { hasText: "Sicilian Defense" });
+    await expect(sicilian).toContainText("1.e4 c5 · your opponents' move");
+    await expect(sicilian).toContainText("5 games · scored 30%");
+    const qp = page.locator(".rev.k-gap", { hasText: "Queen's Pawn Game" });
+    await expect(qp).toContainText("your move: the course starts 1...Nf6");
+    await expect(qp).toContainText("went into Queen's Gambit Declined (4) · Semi-Slav Defense (1)");
+
+    await page.locator("#gCopyAdd").click();
+    await expect(page.locator("#gAddText")).toHaveValue(/As White:\n- Sicilian Defense \(1\.e4 c5\): 5 games/);
+
+    await sicilian.click();
+    await expect(coachLabel(page)).toContainText("Sicilian Defense");
+    await expect(coachText(page)).toContainText("no lesson answers it");
+    await expect(page.locator("#board svg.arrows polygon")).toHaveCount(1);
+    await page.locator("#aGList").click();
+    await expect(page.locator(".gchip")).toContainText("Sicilian Defense");
+    await expect(page.locator(".gg")).toHaveCount(5);
+  });
+
   test("the Openings view lists families and leads to their games", async ({ page }) => {
     await mockChessCom(page);
     await open(page);
@@ -78,6 +108,9 @@ test.describe("analysing chess.com games", () => {
     await sicilian.locator(".gfam-games").click();
     await expect(page.locator(".gchip")).toContainText("Sicilian Defense");
     await expect(page.locator(".gg").first()).toBeVisible();
+    await page.locator('[data-gview="openings"]').click();
+    await page.locator('[data-gjump="gAdd"]').click();
+    await expect(page.locator("#gAdd")).toBeInViewport();
   });
 
   test("the Line tab shows what you played from the position on the board", async ({ page }) => {

@@ -7,7 +7,7 @@ import { opOfLesson, prog, reviewQueue } from "../course/progress.js";
 import { BOOK, fenKey, groupIsOpen, groupKey, lessonList, sidelinesFor } from "../course/repertoire.js";
 import { pane } from "../dom.js";
 import { G } from "../games/state.js";
-import { gClick, gCount, gCountTip, gPct, renderGames } from "../games/view.js";
+import { gClick, gCount, gCountTip, renderGames } from "../games/view.js";
 import { positionKey } from "../games/moves.js";
 import { SYMBOL } from "../games/review.js";
 import { S } from "../state.js";
@@ -19,7 +19,7 @@ import { showRefutation, whyHtml } from "./diagnosis.js";
 import { canMoveNow, userMove } from "./interaction.js";
 import { focusBoard, lessonMoves, noteAt, startLesson, startOpening } from "./lesson.js";
 import { persist } from "./session.js";
-import { esc, escMoves, moveLabel } from "../util.js";
+import { esc, escMoves, gPct, moveLabel } from "../util.js";
 const TAB_IDS = { course: "tCourse", line: "tLine", ideas: "tIdeas", eng: "tEng", games: "tGames" };
 export function renderRail() {
   for (const [tab, id] of Object.entries(TAB_IDS)) {

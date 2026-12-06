@@ -148,6 +148,68 @@ export function showDeviation(d) {
   on("aGList", () => showGames({ ids: d.games, label: moveLabel(d.ply) + d.san }));
 }
 
+/** An opening to add to the course, on the board: the move the course has
+    nothing for, and what the games went on to. */
+export function showGap(t) {
+  takeBoard(t.node.ops[0] || null);
+  loadLine(t.path);
+  S.orient = t.side === "w" ? "white" : "black";
+  const played = S.pos.moveFromSan(t.san);
+  const book = bookMoves(t.node);
+  if (t.me) {
+    S.arrowBad = arrowOf(played);
+    S.arrow = arrowOf(book.length ? S.pos.moveFromSan(book[0]) : null);
+  } else S.arrow = arrowOf(played);
+  S.tab = "line";
+  renderBoard();
+  renderRail();
+  updateEval();
+  focusBoard();
+
+  const label = moveLabel(t.ply) + t.san;
+  let txt = "In <b>" + t.n + "</b> of your games ";
+  if (t.me)
+    txt +=
+      "you played <b>" +
+      esc(label) +
+      "</b> (red). The course starts with <b>" +
+      esc(book.map((m) => moveLabel(t.ply) + m).join(" or ")) +
+      "</b> (teal) and has no lessons after yours. Add it to the course, or learn the course's move. ";
+  else
+    txt += "your opponent played <b>" + esc(label) + "</b> and no lesson answers it: an opening to add to the course. ";
+  txt += "You scored " + Math.round((100 * t.pts) / t.n) + "%. ";
+  if (t.varList.length)
+    txt +=
+      "Most often they went into " +
+      t.varList
+        .slice(0, 3)
+        .map((v) => "<b>" + esc(v.name) + "</b>" + (t.n > 1 ? " (" + v.n + ")" : ""))
+        .join(", ") +
+      ". ";
+  const acts = [
+    '<button class="mini" id="aGPlay">Play ' + esc(t.san) + "</button>",
+    '<button class="mini" id="aGList">Show these games (' + t.n + ")</button>",
+  ];
+  setCoach(
+    (t.name ? t.name + " · " : "Not in the course · ") + label,
+    txt + "Make any move to explore from here; the engine checks moves the course does not have.",
+    null,
+    null,
+    acts.join(" "),
+    null,
+    "",
+  );
+  const on = (id, f) => {
+    const b = document.getElementById(id);
+    if (b) b.onclick = f;
+  };
+  on("aGPlay", () => {
+    const m = S.pos.moveFromSan(t.san);
+    if (m) userMove(m);
+  });
+  on("aGList", () => showGames({ ids: t.games, label: (t.name ? t.name + ", " : "") + label }));
+}
+
 /* ---------- a whole game on the board ---------- */
 
 /**

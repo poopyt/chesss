@@ -4,7 +4,7 @@ A chess opening trainer that runs entirely in the browser. It teaches one openin
 
 - **Course**: 136 variations across seven openings (Italian, Ruy Lopez, Vienna as White; Sicilian, King's Indian, the Italian and other 1.e4 e5 answers as Black), each taught, tested and scheduled for spaced review.
 - **Explore and Play**: browse the repertoire as a move tree, or play any position out against Stockfish.
-- **Games**: reads your public chess.com archive and shows which lessons you reach, where you and your opponents leave the course, whether you punish the mistakes the course drills, and, with an engine review, where your openings actually go wrong. Every game can be stepped through on the board, and the Line tab shows what you have played from any position.
+- **Games**: reads your public chess.com archive and shows which lessons you reach, where you and your opponents leave the course, which openings to add to it, whether you punish the mistakes the course drills, and, with an engine review, where your openings actually go wrong. Every game can be stepped through on the board, and the Line tab shows what you have played from any position.
 
 Analysis uses [Stockfish](https://github.com/niklasf/stockfish.js) (GPL v3), loaded at runtime from a CDN. When it cannot be loaded, a small built-in engine takes over.
 
@@ -70,6 +70,8 @@ For each game, Kibitz:
 - names the opening by the position reached, whatever the move order, from the lichess table;
 - follows the game through the whole repertoire for that colour. A game that reaches a course position by another move order counts as in the course;
 - records where it left the course for good, who left, whether that was a mistake the course drills, and whether you answered with the drilled punishment.
+
+**Add to your course** (on the Overview) sums up what the course is missing: every place your games left it because it had nothing for you to play. That is an opponent's move no lesson answers (1.e4 c5 when you play White, 2.Bf4 against your 1...Nf6), or your own first move when the course starts differently (1.d4 as White). Games that reach the same position are counted together, whatever the move order. Each entry is named by the opening at that point, shows how many games went that way, your score and what the games went on to, and opens the position on the board. "Copy the list" gives it as plain text for a course plan. A move of your own where the course has another is not listed there, since the course already covers the position: it is under "Where you leave the course". Nor is a drilled mistake, or a move played after a lesson's last.
 
 The **engine review** grades your moves from where the game leaves named theory or the course, up to move 15. A move's grade is the share of winning chances it gives away (inaccuracy 10%, mistake 20%, blunder 30%), the measure lichess uses, so a lost position's slips weigh little. Mistakes you repeat across games head the recommendations, and every opening shows your average standing after move 10. Scores are cached by position and saved, so a position shared by many games is only searched once.
 

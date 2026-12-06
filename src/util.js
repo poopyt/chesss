@@ -18,3 +18,9 @@ export function escMoves(s) {
 export function moveLabel(i) {
   return Math.floor(i / 2) + 1 + (i % 2 === 0 ? "." : "...");
 }
+
+/** A score as a percentage of the games, or a dash when there are none. */
+export function gPct(pts, n) {
+  return n ? Math.round((100 * pts) / n) + "%" : "—";
+}
+export const gN = (n) => n + (n === 1 ? " game" : " games");
