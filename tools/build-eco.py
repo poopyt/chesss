@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Build the opening-name table that index.html embeds as <script id="eco-data">.
+"""Build the opening-name table the Games tab uses, src/data/eco.js.
 
 Source: the lichess opening names (https://github.com/lichess-org/chess-openings),
 public domain / CC0. Download a.tsv .. e.tsv from that repository into one
 folder, then run
 
-    python3 tools/build-eco.py path/to/folder > eco.txt
+    python3 tools/build-eco.py path/to/folder > src/data/eco.js
 
-and paste eco.txt between the <script type="text/plain" id="eco-data"> tags,
-replacing what is there.
+The output is an ES module whose default export is the packed table, and
+`npm test` checks that every entry in it still replays to a legal position.
 
 The table is only used to put a name on a game, so the format is compact
 rather than readable. Entries are sorted by their moves, and each one is
@@ -39,6 +39,12 @@ import re
 import sys
 
 DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+HEADER = """/* Opening names for the Games tab, from the lichess opening table
+   (github.com/lichess-org/chess-openings, public domain / CC0), packed by
+   tools/build-eco.py, which explains the format. Generated: do not edit by
+   hand; rebuild it with that script. */
+"""
 
 
 def b36(n):
@@ -92,7 +98,10 @@ def main(folder):
         out.append("%s|%d%s|%s|%d|%s" % ("" if eco == pe else eco, j, mark,
                                          ",".join(segs), k, " ".join(moves[k:])))
         pm, pn, pe = moves, parts, eco
-    sys.stdout.write("\n".join(out) + "\n")
+    table = "\n".join(out)
+    if "`" in table or "${" in table or "\\" in table:
+        raise SystemExit("the table would break the template literal it is written into")
+    sys.stdout.write(HEADER + "export default `" + table + "\n`;\n")
 
 
 if __name__ == "__main__":
