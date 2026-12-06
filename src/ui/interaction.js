@@ -11,6 +11,7 @@ import { drillCorrect, drillWrong } from "./drills.js";
 import { lessonMoves, playStudentMove, studentToMove, wrongMove } from "./lesson.js";
 import { PNAME, pieceSvg } from "./pieces.js";
 import { checkEnd, engineMove, playOutcome } from "./play.js";
+import { boardCoach } from "./explorer.js";
 import { esc, moveLabel } from "../util.js";
 export function initInteraction() {
   boardEl.addEventListener("click", function (ev) {
@@ -22,8 +23,8 @@ export function initInteraction() {
 export function canMoveNow() {
   // stepping back is a look, not a take-back: only Explore, where branching off
   // is the whole point, lets you move from a position you have stepped back to
-  if (reviewing()) return S.mode === "explore";
-  if (S.mode === "explore") return true;
+  if (reviewing()) return S.mode === "explore" || S.mode === "board";
+  if (S.mode === "explore" || S.mode === "board") return true;
   if (S.mode === "play") return S.pos.turn === (S.playSide === "white" ? E.WHITE : E.BLACK) && !playOutcome();
   if (!S.lesson || S.finished) return false;
   if (S.phase === "side") return studentToMove() && S.drillStep < S.drillSeq.length;
@@ -108,6 +109,11 @@ export function userMove(m) {
   if (S.mode === "play") {
     doMove(m);
     if (!checkEnd()) engineMove();
+    return;
+  }
+  if (S.mode === "board") {
+    doMove(m); // both sides, nothing replies
+    boardCoach();
     return;
   }
   if (S.mode === "explore" && !S.op) {

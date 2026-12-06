@@ -3,8 +3,9 @@
    ============================================================ */
 import * as E from "../engine/index.js";
 import { gameCoach } from "../games/actions.js";
+import { boardCoach } from "./explorer.js";
 import { S } from "../state.js";
-import { doMove, enterReview, exitReview, renderBoard, reviewing, updateEval } from "./board.js";
+import { doMove, enterReview, exitReview, loadLine, renderBoard, reviewing, updateEval } from "./board.js";
 import { phaseLabel, setCoach, setPrev } from "./coach.js";
 import { cancelDiagnosis } from "./diagnosis.js";
 import { drillCorrect, promptDrill, revealMove, showDrillMove } from "./drills.js";
@@ -26,6 +27,7 @@ export function setModeButtons() {
   document.getElementById("mCourse").setAttribute("aria-pressed", S.mode === "course");
   document.getElementById("mExplore").setAttribute("aria-pressed", S.mode === "explore");
   document.getElementById("mPlay").setAttribute("aria-pressed", S.mode === "play");
+  document.getElementById("mBoard").setAttribute("aria-pressed", S.mode === "board");
   document.getElementById("bShow").disabled = S.mode !== "course";
   document.getElementById("bRestart").disabled = S.mode !== "course" || !S.lesson;
 }
@@ -55,6 +57,14 @@ export function setMode(m) {
     S.tab = "line";
     renderRail();
     exploreCoach();
+    focusBoard();
+    return;
+  }
+  if (m === "board") {
+    S.tab = "line";
+    renderBoard();
+    renderRail();
+    boardCoach();
     focusBoard();
     return;
   }
@@ -116,6 +126,10 @@ export function reviewCoach() {
     gameCoach();
     return;
   }
+  if (S.mode === "board") {
+    boardCoach();
+    return;
+  }
   const i = S.review - 1,
     left = S.path.length - S.review;
   const note = S.mode === "course" && S.lesson && S.phase !== "side" ? noteAt(i) : null;
@@ -163,6 +177,10 @@ export function resumeLive() {
   showPosition();
   if (S.game) {
     gameCoach();
+    return;
+  }
+  if (S.mode === "board") {
+    boardCoach();
     return;
   }
   if (S.mode === "explore") {
@@ -225,6 +243,7 @@ function forward() {
     if (w) playStudentMove(S.pos.moveFromSan(w), w, true);
     return;
   }
+  if (S.mode === "board") return; // nothing plays by itself on the Board
   if (S.node && S.node.order.length) {
     const m = S.pos.moveFromSan(S.node.order[0]);
     if (m) {
@@ -244,6 +263,17 @@ export function initControls() {
   document.getElementById("mPlay").onclick = function () {
     setMode("play");
   };
+  document.getElementById("mBoard").onclick = function () {
+    setMode("board");
+  };
+  // the Board's own buttons live in the coach panel and the rail
+  document.addEventListener("kibitz:board-reset", () => {
+    loadLine([]);
+    S.orient = "white";
+    showPosition();
+    boardCoach();
+  });
+  document.addEventListener("kibitz:rerender", () => renderRail());
   Object.keys(TABS).forEach(function (id) {
     document.getElementById(id).onclick = function () {
       S.tab = TABS[id];

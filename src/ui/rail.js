@@ -17,6 +17,7 @@ import { setCoach } from "./coach.js";
 import { reviewAt, setMode } from "./controls.js";
 import { showRefutation, whyHtml } from "./diagnosis.js";
 import { canMoveNow, userMove } from "./interaction.js";
+import { boardPanel } from "./explorer.js";
 import { focusBoard, lessonMoves, noteAt, startLesson, startOpening } from "./lesson.js";
 import { persist } from "./session.js";
 import { esc, escMoves, moveLabel } from "../util.js";
@@ -398,7 +399,7 @@ function yourGames(P) {
       '<div class="h">In your games</div><div class="empty">None of your games reached this position.' + note + "</div>"
     );
   const ply = shownPly();
-  const playable = S.mode === "explore";
+  const playable = S.mode === "explore" || S.mode === "board";
   let h = "";
   for (const c of ["w", "b"]) {
     const moves = [...at[c].entries()].sort((x, y) => y[1].n - x[1].n);
@@ -441,7 +442,8 @@ export function renderLine() {
   const hide = S.mode === "course" && S.phase === "test" && !S.finished;
   const P = boardPos();
   let h = trapCards(P) + movesSoFar();
-  if (S.mode === "course" && S.lesson) h += lessonScore(hide);
+  if (S.mode === "board") h += boardPanel(P);
+  else if (S.mode === "course" && S.lesson) h += lessonScore(hide);
   else if (S.op) h += continuations();
   else if (!G.stats)
     h +=
@@ -636,7 +638,15 @@ function onRailClick(ev) {
     const m = g.hasAttribute("data-go")
       ? P.moveFromSan(g.getAttribute("data-go"))
       : uciToMove(P, g.getAttribute("data-xmove"));
-    if (m && (S.mode === "explore" || (S.mode === "play" && canMoveNow()))) userMove(m);
+    if (m && (S.mode === "explore" || S.mode === "board" || (S.mode === "play" && canMoveNow()))) userMove(m);
+    return;
+  }
+  const ol = ev.target.closest("[data-open-lesson]");
+  if (ol) {
+    const [opId, lineId] = ol.getAttribute("data-open-lesson").split("|");
+    const pr = prog(lineId);
+    S.tab = "course";
+    startLesson(opId, lineId, pr.learn ? "test" : "learn");
     return;
   }
   const pl = ev.target.closest("[data-ply]");

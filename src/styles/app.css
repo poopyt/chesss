@@ -1601,6 +1601,30 @@ button.xrow:hover {
   color: var(--ink3);
   min-width: 34px;
 }
+/* the Board */
+.bo-name {
+  font-family: var(--serif);
+  font-size: 17px;
+  margin: 2px 0 4px;
+}
+.bo-eco {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--brass);
+  border: 1px solid var(--brass-line);
+  padding: 0 5px;
+  vertical-align: 2px;
+}
+.bo-to {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* graded moves of a game in the move list */
 .mv2.m-inaccuracy {
   color: var(--brass);
