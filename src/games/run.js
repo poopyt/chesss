@@ -5,9 +5,9 @@ import { Analyzer, moveLoss, uciToMove, whiteCp } from "../analyzer.js";
 import { Store } from "../store.js";
 import { S } from "../state.js";
 import { renderRail } from "../ui/rail.js";
-import { aggregate, matches } from "./aggregate.js";
+import { aggregate, DEFAULT_FILTER, matches } from "./aggregate.js";
 import { analyseGame, createInterner } from "./analyse.js";
-import { fetchGames, firstMonth, isValidUsername, normaliseUsername } from "./chesscom.js";
+import { ApiError, fetchGames, firstMonth, isValidUsername, normaliseUsername } from "./chesscom.js";
 import { loadEco } from "./eco.js";
 import { positionKey } from "./moves.js";
 import { repertoire } from "./repertoire.js";
@@ -32,13 +32,21 @@ function apply(s) {
   G.stats = null;
 }
 
+function analyseSaved() {
+  analyseAll()
+    .catch((e) => {
+      G.err = errorText(e, G.user);
+    })
+    .then(() => renderRail());
+}
+
 /** Load saved games (migrating the old format) and analyse them. */
 export function gRestore() {
   Store.load((d) => {
     const s = deserialize(d);
     if (s) {
       apply(s);
-      analyseAll().then(() => renderRail());
+      analyseSaved();
       return;
     }
     Store.load((old) => {
@@ -47,7 +55,7 @@ export function gRestore() {
       apply(m);
       save();
       if (!G.unsaved) Store.clear(LEGACY_KEY);
-      analyseAll().then(() => renderRail());
+      analyseSaved();
     }, LEGACY_KEY);
   }, GAMES_KEY);
 }
@@ -69,6 +77,7 @@ export function forget() {
     list: null,
     view: "overview",
     shown: PAGE,
+    filter: { ...DEFAULT_FILTER },
   });
   Store.clear(GAMES_KEY);
   renderRail();
@@ -112,7 +121,11 @@ export function refreshStats() {
 /* ---------- fetching ---------- */
 
 function errorText(e, user) {
-  switch (e && e.status) {
+  if (!(e instanceof ApiError)) {
+    console.error(e);
+    return "Something went wrong while reading the games (" + ((e && e.message) || e) + "). Try reloading the page.";
+  }
+  switch (e.status) {
     case 404:
       return "chess.com has no player called “" + user + "”.";
     case 410:
@@ -168,6 +181,7 @@ export async function fetchPlayer(rawUser, period) {
       G.done = {};
       G.list = null;
       G.view = "overview";
+      G.filter = { ...DEFAULT_FILTER };
     }
     // fresh copies win, but keep what was learned about a game already held
     const old = new Map((same ? G.games : []).map((g) => [g.id, g]));
