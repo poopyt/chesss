@@ -38,6 +38,7 @@ export function aggregate(games, filter = DEFAULT_FILTER, { eng = {} } = {}) {
     mistakes: {},
     oppMistakes: 0, // opponent mistakes the engine review found
     missed: [], // ...that you did not punish: { g, ply, theirs, back, best }
+    adds: {},
     explorer: new Map(),
     // totals over every game, so the filter buttons can show what each holds
     all: { tc: {}, color: { w: 0, b: 0 }, rated: 0 },
@@ -121,6 +122,49 @@ export function aggregate(games, filter = DEFAULT_FILTER, { eng = {} } = {}) {
         if (punished) it.punished++;
       }
     }
+    const gap = courseGap(a);
+    if (gap) {
+      const key = g.c + " " + gap.fen.split(" ").slice(0, 4).join(" ") + " " + gap.uci;
+      const it = bump(st.adds, key, () => ({
+        key,
+        side: g.c,
+        me: gap.me,
+        ply: gap.ply,
+        san: gap.san,
+        uci: gap.uci,
+        fen: gap.fen,
+        path: gap.path,
+        node: gap.node,
+        name: null,
+        fam: null,
+        named: false,
+        names: {},
+        n: 0,
+        pts: 0,
+        ev: 0,
+        evn: 0,
+        vars: {},
+        games: [],
+      }));
+      it.n++;
+      it.pts += r;
+      it.games.push(g.id);
+      // the same position can be named or not depending on the route there
+      if (gap.eco) {
+        const nm = bump(it.names, gap.named + gap.eco.name, () => ({ eco: gap.eco, named: gap.named, n: 0 }));
+        nm.n++;
+      }
+      // what the games went on to: the opening if it is another one (1.d4 d5
+      // into the Slav), else the variation (the Najdorf of the Sicilian)
+      if (a.eco) {
+        const v = gap.eco && a.eco.fam === gap.eco.fam ? a.eco.name : a.eco.fam;
+        if (!gap.eco || v !== gap.eco.name) it.vars[v] = (it.vars[v] || 0) + 1;
+      }
+      if (g.rv && g.rv.e != null) {
+        it.ev += g.rv.e;
+        it.evn++;
+      }
+    }
     const fname = a.eco ? a.eco.fam : "Unnamed";
     const fam = bump(st.fams[g.c], fname, () => ({
       name: fname,
@@ -193,16 +237,40 @@ export function aggregate(games, filter = DEFAULT_FILTER, { eng = {} } = {}) {
   st.devOpp = devs.filter((d) => !d.me).sort(byN);
   st.mistakeList = Object.values(st.mistakes).sort((a, b) => b.n - a.n || b.pct - a.pct);
   st.missed.sort((a, b) => b.theirs - a.theirs);
-  st.gaps = [];
-  for (const c of ["w", "b"]) {
-    for (const f of Object.values(st.fams[c])) {
-      f.un = f.n - f.cov;
-      if (f.un > 0 && f.cov / f.n < 0.5) st.gaps.push(f);
-    }
+  st.toAdd = Object.values(st.adds);
+  for (const t of st.toAdd) {
+    let best = null;
+    for (const nm of Object.values(t.names)) if (!best || nm.n > best.n) best = nm;
+    t.name = best ? best.eco.name : null;
+    t.fam = best ? best.eco.fam : null;
+    t.named = best ? best.named : false; // the name is the position's own
+    t.varList = Object.entries(t.vars)
+      .map(([name, n]) => ({ name, n }))
+      .sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1));
+    delete t.names;
+    delete t.vars;
   }
-  st.gaps.sort((a, b) => b.un - a.un);
+  st.toAdd.sort(byN);
+  st.uncovered = st.toAdd.reduce((s, t) => s + t.n, 0);
   st.eng = eng;
   return st;
+}
+
+/**
+ * Where a game shows the course is missing something, or null: the move the
+ * game left the course by for good, when the course had nothing for you to
+ * play there. That is a move of your opponent's the course has no answer to
+ * (a drilled mistake does not count: the course answers it), or your own
+ * first move when the course starts differently, so 1.d4 is an opening of
+ * yours it does not teach. A later move of your own is not a gap: the course
+ * has its move there, and the departure is listed as yours to learn. Nor is
+ * a move played after the end of a lesson: the line was taught to its end.
+ */
+export function courseGap(a) {
+  const o = a.out;
+  if (!o || o.trap || o.node.ends.length) return null;
+  if (o.me && o.ply >= 2) return null;
+  return o;
 }
 
 /** The lesson to practise for a departure: the one most of those games had
@@ -245,7 +313,8 @@ function costWeight(cost) {
   return cost < 40 ? 0.35 : cost < 120 ? 1 : 1.6;
 }
 
-/** What to work on, most useful first. */
+/** What to work on in the course you have, most useful first. What the
+    course lacks is listed apart, in st.toAdd. */
 export function recommendations(st) {
   const out = [];
   for (const m of st.mistakeList) {
@@ -271,9 +340,6 @@ export function recommendations(st) {
       const missed = d.replied ? d.replied - d.punished : d.n;
       if (missed > 0 || !d.replied) out.push({ kind: "trap", pri: 0.4 * d.n + 1.1 * missed, d });
     } else if (d.n >= 3) out.push({ kind: "opp", pri: d.n * (1.5 - d.pts / d.n) * 0.8, d });
-  }
-  for (const f of st.gaps) {
-    if (f.un >= 5 && f.name !== "Unnamed") out.push({ kind: "gap", pri: f.un * 0.4 * (1.5 - f.pts / f.n), f });
   }
   return out.sort((a, b) => b.pri - a.pri);
 }

@@ -1241,6 +1241,37 @@ footer a {
 .rev.k-gap .w {
   color: var(--ink2);
 }
+/* openings to add to the course */
+.gsubh {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin: 12px 0 6px;
+}
+.gadd-sum {
+  margin: 0 0 4px;
+}
+.gadd-sum b {
+  color: var(--ink2);
+  font-weight: 600;
+}
+.gadd-acts {
+  margin-top: 8px;
+}
+.gadd-text {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 8px;
+  resize: vertical;
+}
 .rev.static,
 .rev.static:hover {
   cursor: default;

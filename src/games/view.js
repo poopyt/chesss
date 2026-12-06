@@ -4,14 +4,25 @@ import { Analyzer } from "../analyzer.js";
 import { fmtPath } from "../course/repertoire.js";
 import { prog } from "../course/progress.js";
 import { pane } from "../dom.js";
-import { esc, moveLabel } from "../util.js";
+import { esc, gN, gPct, moveLabel } from "../util.js";
 import { renderRail } from "../ui/rail.js";
 import { matches, recommendations, trapDrill } from "./aggregate.js";
-import { gameDate, isUrl, openDrill, openGame, openLesson, showDeviation, showGames, showMistake } from "./actions.js";
+import {
+  gameDate,
+  isUrl,
+  openDrill,
+  openGame,
+  openLesson,
+  showDeviation,
+  showGames,
+  showGap,
+  showMistake,
+} from "./actions.js";
 import { bookMoves } from "./repertoire.js";
 import { classify, OPENING_END, SYMBOL } from "./review.js";
 import { fetchPlayer, forget, refreshStats, reviewTodo, startReview, stopFetch, stopReview } from "./run.js";
 import { CAP, G, PAGE } from "./state.js";
+import { SIDE, addLine, addName, addText, addVars, addWhy } from "./toadd.js";
 import { personalDrill } from "./drills.js";
 import { startDrills } from "../ui/drills.js";
 
@@ -23,10 +34,6 @@ const splitLast = (s) => {
 
 const BATCH = 20; // games per engine review
 
-export function gPct(pts, n) {
-  return n ? Math.round((100 * pts) / n) + "%" : "—";
-}
-const gN = (n) => n + (n === 1 ? " game" : " games");
 const fmtEval = (cp) => (cp > 0 ? "+" : cp < 0 ? "−" : "") + (Math.abs(cp) / 100).toFixed(1);
 const pathTxt = (d) => (d.path.length ? fmtPath(d.path, 0) : "the start");
 const avgEval = (o) => (o.evn ? fmtEval(Math.round(o.ev / o.evn)) : null);
@@ -145,16 +152,7 @@ function rowHtml(r) {
         (p.last != null ? "last test " + p.last + "%" : p.learn ? "never tested" : "not learned yet"),
     ]);
   }
-  if (r.kind === "gap") {
-    const f = r.f;
-    return row(
-      "k-gap",
-      'data-gfam="' + f.c + "|" + esc(f.name) + '"',
-      esc(f.name),
-      "as " + (f.c === "w" ? "White" : "Black") + " · Kibitz has no lessons for it yet",
-      [gN(f.un) + " outside the course · scored " + gPct(f.pts, f.n) + (f.evn ? " · after move 10 " + avgEval(f) : "")],
-    );
-  }
+  if (r.kind === "add") return addRow(r.t);
   const d = r.d;
   const where = d.lesson ? (Object.keys(d.lc).length ? d.lesson.line.name : d.lesson.op.name) + " · " : "";
   const after = esc(where) + "after " + esc(pathTxt(d));
@@ -192,6 +190,83 @@ function rows(list, first) {
       list.slice(first).map(rowHtml).join("") +
       "</details>";
   return h;
+}
+
+/* ---------- openings to add to the course ---------- */
+
+function addRow(t) {
+  const lines = [
+    gN(t.n) + " · scored " + gPct(t.pts, t.n) + (t.evn ? " · after move " + OPENING_END / 2 + " " + avgEval(t) : ""),
+  ];
+  const vars = addVars(t);
+  if (vars.length) lines.push("went into " + esc(vars.join(" · ")));
+  return row(
+    "k-gap",
+    'data-gadd="' + esc(t.key) + '"',
+    esc(addName(t)),
+    esc(addLine(t)) + " · " + esc(addWhy(t)),
+    lines,
+  );
+}
+
+function addSection(st) {
+  let h = '<div class="h" id="gAdd">Add to your course</div>';
+  if (!st.toAdd.length)
+    return (
+      h +
+      '<div class="empty">The course has a move for you everywhere these games went: nothing to add. ' +
+      "Fetch more games to be sure.</div>"
+    );
+  h +=
+    '<p class="gnote gadd-sum">In <b>' +
+    st.uncovered +
+    " of " +
+    gN(st.n) +
+    "</b> (" +
+    gPct(st.uncovered, st.n) +
+    ") the course had nothing for you to play: your opponent made a move no lesson answers, or you opened " +
+    "with a move it does not teach. These are the openings to add, the most played first.</p>";
+  for (const c of ["w", "b"]) {
+    const list = st.toAdd.filter((t) => t.side === c);
+    if (!list.length) continue;
+    const n = list.reduce((s, t) => s + t.n, 0);
+    h += '<div class="gsubh">As ' + SIDE[c] + " · " + gN(n) + "</div>";
+    h += rows(
+      list.map((t) => ({ kind: "add", t })),
+      5,
+    );
+  }
+  h +=
+    '<div class="gacts gadd-acts"><button class="mini" id="gCopyAdd">Copy the list</button></div>' +
+    '<p class="gnote">Where you play a move of your own and the course has another, that is under “Where you ' +
+    "leave the course” below: the course already covers the position. A drilled mistake by your opponent is " +
+    "covered too.</p>";
+  return h;
+}
+
+async function copyAdd(btn) {
+  const text = addText(G.stats, { user: G.user, filter: G.filter });
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "Copied";
+    setTimeout(() => {
+      btn.textContent = "Copy the list";
+    }, 2000);
+  } catch {
+    // no clipboard (an embedded preview, say): show the text to copy by hand
+    let ta = document.getElementById("gAddText");
+    if (!ta) {
+      ta = document.createElement("textarea");
+      ta.id = "gAddText";
+      ta.className = "gadd-text";
+      ta.readOnly = true;
+      ta.rows = 8;
+      btn.parentNode.after(ta);
+    }
+    ta.value = text;
+    ta.focus();
+    ta.select();
+  }
 }
 
 /* ---------- pieces of the tab ---------- */
@@ -356,6 +431,7 @@ function overview(st) {
       4,
     );
   }
+  h += addSection(st);
   h += '<div class="h">Where you leave the course</div>';
   h += rows(
     st.devMe.map((d) => ({ kind: "me", d })),
@@ -541,11 +617,10 @@ function openings(st) {
   let h = "";
   if (G.filter.color !== "b") h += '<div class="h">As White</div>' + families("w");
   if (G.filter.color !== "w") h += '<div class="h">As Black</div>' + families("b");
-  h += '<div class="h">Openings Kibitz does not teach yet</div>';
-  h += rows(
-    st.gaps.filter((f) => f.name !== "Unnamed").map((f) => ({ kind: "gap", f })),
-    5,
-  );
+  if (st.toAdd.length)
+    h +=
+      '<p class="gnote">Openings tagged neither “course” nor “partly” are not taught yet. The Overview lists ' +
+      'where the course runs out, to add to it. <button class="mini" data-gview="overview" data-gjump="gAdd">Openings to add</button></p>';
   if (!st.reviewed)
     h +=
       '<p class="gnote">Review games with the engine (Overview) to see how you stand after move 10 in each opening.</p>';
@@ -642,6 +717,7 @@ function bind() {
     const list = G.stats.missed.slice(0, 10).map(personalDrill).filter(Boolean);
     startDrills(list, { origin: "game", title: "Your missed punishments" });
   });
+  on("gCopyAdd", "onclick", (ev) => copyAdd(ev.currentTarget));
   on("gEngStop", "onclick", stopReview);
   on("gRated", "onchange", (ev) => setFilter({ rated: ev.target.checked }));
   const forgetBtn = document.getElementById("gForget");
@@ -670,7 +746,7 @@ function setFilter(change) {
 }
 
 const CLICKABLE =
-  "[data-gmissed],[data-gf],[data-gc],[data-gview],[data-glesson],[data-gdrill],[data-gdev],[data-gmis],[data-ggame],[data-gfam],[data-gclear],[data-gmore]";
+  "[data-gmissed],[data-gf],[data-gc],[data-gview],[data-glesson],[data-gdrill],[data-gdev],[data-gadd],[data-gmis],[data-ggame],[data-gfam],[data-gclear],[data-gmore]";
 
 /** Clicks on the Games tab; returns true when the click was one of ours. */
 export function gClick(ev) {
@@ -688,6 +764,8 @@ export function gClick(ev) {
   else if (t.hasAttribute("data-gview")) {
     G.view = val("data-gview");
     renderRail();
+    const to = t.hasAttribute("data-gjump") && document.getElementById(val("data-gjump"));
+    if (to) to.scrollIntoView({ block: "start" });
   } else if (t.hasAttribute("data-glesson")) {
     const [op, line] = val("data-glesson").split("|");
     openLesson(op, line);
@@ -696,6 +774,9 @@ export function gClick(ev) {
   } else if (t.hasAttribute("data-gdev")) {
     const d = st && st.devs[val("data-gdev")];
     if (d) showDeviation(d);
+  } else if (t.hasAttribute("data-gadd")) {
+    const a = st && st.adds[val("data-gadd")];
+    if (a) showGap(a);
   } else if (t.hasAttribute("data-gmis")) {
     const m = st && st.mistakes[val("data-gmis")];
     if (m) showMistake(m);

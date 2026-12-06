@@ -16,7 +16,8 @@ import {
 } from "../../src/games/chesscom.js";
 import { bookMoves, buildRepertoire } from "../../src/games/repertoire.js";
 import { analyseGame, createInterner } from "../../src/games/analyse.js";
-import { aggregate, DEFAULT_FILTER, matches, recommendations } from "../../src/games/aggregate.js";
+import { aggregate, courseGap, DEFAULT_FILTER, matches, recommendations } from "../../src/games/aggregate.js";
+import { addName, addText, addVars } from "../../src/games/toadd.js";
 import { describeMark, judgeReview, missedPunishment, reviewPlan, classify } from "../../src/games/review.js";
 import { missedPunishments, personalDrill } from "../../src/games/drills.js";
 import { mainLine } from "../../src/course/drills.js";
@@ -228,6 +229,100 @@ describe("analysis against the course", () => {
     expect(a.dev).toBeNull(); // each side's first move picks the opening
     expect(a.eco.fam).toBe("Sicilian Defense");
     expect(a.exit).toBe(1);
+    // but it is where the course ran out, named by the position reached
+    expect(a.out).toMatchObject({ ply: 1, me: false, san: "c5", named: true });
+    expect(a.out.eco.name).toBe("Sicilian Defense");
+  });
+
+  it("records where the course runs out, whichever side moved", () => {
+    const mine = analyseGame(gameOf("d4 d5 c4 e6"), ctx);
+    expect(mine.out).toMatchObject({ ply: 0, me: true, san: "d4" });
+    expect(mine.dev).toBeNull();
+    const later = analyseGame(gameOf("e4 e5 Nf3 Nc6 Bc4 Bc5 a3 Nf6"), ctx);
+    expect(later.out).toBe(later.dev); // past the first moves the two agree
+    expect(later.out).toMatchObject({ ply: 6, me: true, named: false });
+    expect(later.out.eco.name).toBe("Italian Game: Giuoco Piano"); // the last name before it
+    expect(analyseGame(gameOf("e4 e5 Bc4 Nc6 Nf3 Bc5 c3 Nf6 d3 d6"), ctx).out).toBeNull();
+  });
+});
+
+describe("openings to add to the course", () => {
+  const gap = (moves, c = "w") => courseGap(analyseGame(gameOf(moves, c), ctx));
+
+  it("counts a move the course has no answer to, and a first move it does not teach", () => {
+    expect(gap("e4 e5 Nf3 d6 d4 exd4")).toMatchObject({ san: "d6", me: false });
+    expect(gap("d4 Nf6 Bf4 g6 e3 Bg7", "b")).toMatchObject({ san: "Bf4", me: false });
+    expect(gap("c4 e5 Nc3 Nf6", "b")).toMatchObject({ ply: 0, san: "c4", me: false });
+    expect(gap("e4 e6 d4 d5", "b")).toMatchObject({ ply: 1, san: "e6", me: true });
+    expect(gap("d4 d5 c4 e6")).toMatchObject({ ply: 0, san: "d4", me: true });
+  });
+
+  it("does not count what the course already covers", () => {
+    // my own move where the course has another: a departure to learn from
+    expect(gap("e4 e5 Nf3 Nc6 Bc4 Bc5 a3 Nf6")).toBeNull();
+    // a drilled mistake: the course answers it
+    expect(gap("e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 Nxe4 Bxf7+")).toBeNull();
+    // back in the course by another move order, or played to a lesson's end
+    expect(gap("e4 e5 Bc4 Nc6 Nf3 Bc5 c3 Nf6 d3 d6")).toBeNull();
+    expect(gap(SPECS[0][1])).toBeNull();
+  });
+
+  it("lists them by colour, most played first, with what the games went into", () => {
+    const games = fixtureGames();
+    for (const g of games) g._a = analyseGame(g, ctx);
+    const st = aggregate(games);
+    expect(st.uncovered).toBe(10);
+    expect(st.toAdd).toHaveLength(2);
+    const sic = st.toAdd.find((t) => t.side === "w");
+    expect(sic).toMatchObject({ name: "Sicilian Defense", named: true, me: false, ply: 1, san: "c5", n: 5, pts: 1.5 });
+    expect(sic.varList).toHaveLength(5);
+    expect(addVars(sic)).toHaveLength(4); // three, then "…"
+    expect(addVars(sic, 5)).toContain("Najdorf Variation (1)"); // the family name is dropped
+    const qp = st.toAdd.find((t) => t.side === "b");
+    expect(qp).toMatchObject({ name: "Queen's Pawn Game", me: true, san: "d5", n: 5 });
+    // another opening than the entry's: listed by family
+    expect(qp.varList).toEqual([
+      { name: "Queen's Gambit Declined", n: 4 },
+      { name: "Semi-Slav Defense", n: 1 },
+    ]);
+    expect(st.adds[qp.key]).toBe(qp);
+    expect(aggregate(games, { ...DEFAULT_FILTER, color: "w" }).toAdd.map((t) => t.name)).toEqual(["Sicilian Defense"]);
+  });
+
+  it("puts games together that reach the same position, and names sidelines by their move", () => {
+    const games = [
+      gameOf("e4 e5 Nf3 Nc6 Bc4 Bc5 c3 h6 d4", "w", 1, { id: "a" }),
+      gameOf("e4 e5 Bc4 Bc5 Nf3 Nc6 c3 h6 d4", "w", 0, { id: "b" }),
+    ];
+    for (const g of games) g._a = analyseGame(g, ctx);
+    const st = aggregate(games);
+    expect(st.toAdd).toHaveLength(1);
+    expect(st.toAdd[0]).toMatchObject({ n: 2, pts: 1, games: ["a", "b"] });
+    expect(addName(st.toAdd[0])).toMatch(/^Italian Game.*, 4\.\.\.h6$/);
+  });
+
+  it("writes the list as text to keep", () => {
+    const games = fixtureGames();
+    for (const g of games) g._a = analyseGame(g, ctx);
+    const extra = gameOf("e4 e6 d4 d5", "b", 0, { id: "french" });
+    extra._a = analyseGame(extra, ctx);
+    const text = addText(aggregate([...games, extra]), { user: "someone", filter: DEFAULT_FILTER });
+    expect(text).toContain("From 31 games of someone on chess.com.");
+    expect(text).toContain("In 11 of them (35%) the course had no move for me to play.");
+    expect(text).toContain("As White:\n- Sicilian Defense (1.e4 c5): 5 games, scored 30%; my opponents' choice.");
+    expect(text).toContain(
+      "- Queen's Pawn Game (1.d4 d5): 5 games, scored 30%; my own move, the course plays 1...Nf6. " +
+        "Went into Queen's Gambit Declined (4), Semi-Slav Defense (1).",
+    );
+    expect(text).not.toContain("French"); // one game is not a pattern
+    expect(text).toContain("- And 1 more met in one game each.");
+    const covered = aggregate(
+      games.filter((g) => !courseGap(g._a)),
+      { ...DEFAULT_FILTER, tc: "rapid" },
+    );
+    expect(addText(covered, { filter: { ...DEFAULT_FILTER, tc: "rapid" } })).toMatch(
+      /games \(rapid\)\.\nThe course had a move for me everywhere/,
+    );
   });
 });
 
@@ -270,13 +365,11 @@ describe("statistics", () => {
     expect(start.b.get("e2e4").n + start.b.get("d2d4").n + start.b.get("c2c4").n).toBe(14);
   });
 
-  it("recommends my repeated departures, missed punishments and uncovered openings", () => {
-    const kinds = recommendations(aggregate(games)).map((r) => r.kind + ":" + (r.d ? r.d.san : r.f ? r.f.name : ""));
+  it("recommends my repeated departures and missed punishments", () => {
+    const kinds = recommendations(aggregate(games)).map((r) => r.kind + ":" + (r.d ? r.d.san : ""));
     expect(kinds).toEqual(expect.arrayContaining(["me:a3", "me:e5", "trap:Nxe4", "trap:c3"]));
-    // five games of the Sicilian as White; the 1.d4 d5 games split into the
-    // QGD (four) and the Semi-Slav (one), each under the threshold of five
-    expect(kinds).toContain("gap:Sicilian Defense");
-    expect(kinds.filter((k) => k.startsWith("gap:"))).toHaveLength(1);
+    // what the course lacks is listed apart, as openings to add
+    expect(kinds.every((k) => /^(me|trap|opp|learn|mistake):/.test(k))).toBe(true);
   });
 });
 
