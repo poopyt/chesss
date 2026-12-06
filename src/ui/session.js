@@ -43,7 +43,7 @@ export function offerFirstVisit() {
       " variations across " +
       BOOK.length +
       " openings, all checked against Stockfish. " +
-      "Play on chess.com? The <b>Games</b> tab reads your games and shows which lines you meet and where you leave them.",
+      "Play on chess.com? The <b>Games</b> tab reads your games: which lines you meet, where you leave them, and where the engine says your openings go wrong.",
     null,
     null,
     '<button class="mini go" id="aTry">Try ' + esc(flagship.name) + "</button>",

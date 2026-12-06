@@ -1379,6 +1379,242 @@ details.gmore summary {
 .gvar:last-child {
   padding-bottom: 9px;
 }
+/* games: views, filters, the list of games */
+.gnav {
+  display: flex;
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.gnav button {
+  flex: 1;
+  padding: 7px 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink2);
+  border-right: 1px solid var(--line);
+}
+.gnav button:last-child {
+  border-right: none;
+}
+.gnav button[aria-pressed="true"] {
+  background: var(--brass-dim);
+  color: var(--brass);
+  box-shadow: inset 0 -2px 0 var(--brass);
+}
+.gfrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.gfrow .gseg {
+  margin-bottom: 0;
+  flex: 1;
+}
+.gchk {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.gchip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink2);
+  margin-bottom: 8px;
+}
+.gcount {
+  margin: 0 0 8px;
+}
+.gg {
+  display: flex;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  margin-bottom: 6px;
+  transition: 0.13s;
+}
+.gg:hover {
+  border-color: var(--brass-line);
+}
+.gg-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+}
+.gres {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid;
+  margin-top: 1px;
+}
+.gres.r-w {
+  color: var(--teal);
+  border-color: rgba(94, 168, 161, 0.5);
+  background: var(--teal-dim);
+}
+.gres.r-d {
+  color: var(--ink2);
+  border-color: var(--line);
+}
+.gres.r-l {
+  color: var(--rose);
+  border-color: var(--rose);
+  background: var(--rose-dim);
+}
+.gbody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.g1 {
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.g2 {
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--ink2);
+}
+.g3 {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink3);
+}
+.gcol {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--ink3);
+}
+.gcol.c-w {
+  background: #f6f1e4;
+}
+.gcol.c-b {
+  background: #1e272e;
+}
+.glink {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-left: 1px solid var(--line-soft);
+  color: var(--ink3);
+  text-decoration: none;
+  font-size: 14px;
+}
+.glink:hover {
+  color: var(--brass);
+}
+.gfe {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--brass);
+  min-width: 34px;
+  text-align: right;
+}
+.gfam-games {
+  margin: 2px 0 10px 15px;
+}
+.mini.danger {
+  border-color: var(--rose);
+  color: var(--rose);
+}
+a.mini {
+  text-decoration: none;
+  display: inline-block;
+}
+/* your games, from the position on the board */
+.xnote {
+  margin: -4px 0 6px;
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.xf {
+  color: var(--brass);
+}
+.xrow {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+button.xrow:hover {
+  background: var(--panel2);
+}
+.xsan {
+  flex: none;
+  min-width: 64px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--brass);
+}
+.xbar {
+  flex: 1;
+  height: 4px;
+  background: var(--line);
+}
+.xbar i {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+.xn,
+.xs {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink2);
+  min-width: 28px;
+  text-align: right;
+}
+.xs {
+  color: var(--ink3);
+  min-width: 34px;
+}
+/* graded moves of a game in the move list */
+.mv2.m-inaccuracy {
+  color: var(--brass);
+}
+.mv2.m-mistake,
+.mv2.m-blunder {
+  color: var(--rose);
+}
+.mv2.m-blunder {
+  font-weight: 600;
+}
+.mv2.m-dev {
+  box-shadow: inset 0 -2px 0 var(--teal);
+}
 @media (max-width: 960px) {
   .main {
     grid-template-columns: 1fr;
@@ -1435,6 +1671,21 @@ details.gmore summary {
 }
 /* Touch: the guideline is a 44px target. Keep the desktop sizes unchanged. */
 @media (pointer: coarse) {
+  .gnav button {
+    padding: 13px 6px;
+  }
+  .gseg button {
+    padding: 11px 6px;
+  }
+  .gg-main {
+    padding: 11px 10px;
+  }
+  .xrow {
+    padding: 11px 6px;
+  }
+  .mv2 {
+    padding: 6px 7px;
+  }
   .seg button {
     padding: 11px 16px;
     font-size: 13px;

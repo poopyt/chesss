@@ -103,10 +103,16 @@ export function userMove(m) {
     exitReview();
     resetTo(at);
   }
+  S.game = null; // a move of your own leaves a game you were stepping through
   const san = S.pos.san(m);
   if (S.mode === "play") {
     doMove(m);
     if (!checkEnd()) engineMove();
+    return;
+  }
+  if (S.mode === "explore" && !S.op) {
+    doMove(m); // a free board: there is no repertoire to be off
+    exploreCoach();
     return;
   }
   if (S.mode === "explore") {
@@ -154,6 +160,15 @@ export function userMove(m) {
   else wrongMove(m, san);
 }
 export function exploreCoach() {
+  if (!S.op) {
+    // no opening chosen: a free board, with your games for company
+    const last = S.path.length ? S.path[S.path.length - 1] : null;
+    setCoach(
+      last ? moveLabel(S.path.length - 1) + " " + last.san : "Explore",
+      "Move freely for both sides. The Line tab shows what you and your opponents played here in your fetched games.",
+    );
+    return;
+  }
   if (!S.node) {
     setCoach("Off book", "Step back to rejoin the repertoire.", null, null, "", null, "");
     return;

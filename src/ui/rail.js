@@ -2,19 +2,21 @@
    Rail
    ============================================================ */
 import * as E from "../engine/index.js";
-import { Analyzer, fmtCp, uciLineToSan, whiteCp } from "../analyzer.js";
+import { Analyzer, fmtCp, uciLineToSan, uciToMove, whiteCp } from "../analyzer.js";
 import { opOfLesson, prog, reviewQueue } from "../course/progress.js";
 import { BOOK, fenKey, groupIsOpen, groupKey, lessonList, sidelinesFor } from "../course/repertoire.js";
 import { pane } from "../dom.js";
 import { G } from "../games/state.js";
 import { gClick, gCount, gCountTip, gPct, renderGames } from "../games/view.js";
+import { positionKey } from "../games/moves.js";
+import { SYMBOL } from "../games/review.js";
 import { S } from "../state.js";
 import { Store } from "../store.js";
-import { boardPos, doMove, renderBoard, reviewing } from "./board.js";
+import { boardPos, loadLine, renderBoard, reviewing } from "./board.js";
 import { setCoach } from "./coach.js";
 import { reviewAt, setMode } from "./controls.js";
 import { showRefutation, whyHtml } from "./diagnosis.js";
-import { exploreCoach } from "./interaction.js";
+import { canMoveNow, userMove } from "./interaction.js";
 import { focusBoard, lessonMoves, noteAt, startLesson, startOpening } from "./lesson.js";
 import { persist } from "./session.js";
 import { esc, escMoves, moveLabel } from "../util.js";
@@ -276,84 +278,175 @@ export function renderCourse() {
       setCoach("Progress cleared", "Every lesson is back to the start.", "ok");
     };
 }
-export function renderLine() {
-  if (!S.op) {
-    pane.innerHTML = '<div class="empty">Pick an opening on the Course tab.</div>';
-    return;
-  }
-  let h = "";
-  const hide = S.mode === "course" && S.phase === "test" && !S.finished;
-  const traps = S.op._traps[fenKey(S.pos)] || [];
-  if (traps.length && S.mode !== "course") {
-    traps.forEach(function (t) {
-      h +=
+/** The book node for the position on screen: the live one, or where the
+    line had got to at the move being looked at. */
+function lineNode() {
+  if (!reviewing()) return S.node;
+  let n = S.op ? S.op._tree : null;
+  for (let i = 0; i < S.review && n; i++) n = n.kids[S.path[i].san] || null;
+  return n;
+}
+/** Plies from the start to the position on screen. */
+const shownPly = () => (reviewing() ? S.review : S.path.length);
+
+function trapCards(P) {
+  if (!S.op || S.mode === "course") return "";
+  return (S.op._traps[fenKey(P)] || [])
+    .map(
+      (t) =>
         '<div class="card warn"><h3>' +
         esc(t.name) +
         "</h3><p>" +
         esc(t.why) +
-        "</p>" +
-        '<div class="movesx">' +
+        '</p><div class="movesx">' +
         esc(t.bad) +
         (t.pun ? " " + esc(t.pun) : "") +
-        "</div></div>";
-    });
-  }
-  h += '<div class="h">Moves so far</div><div class="score">';
+        "</div></div>",
+    )
+    .join("");
+}
+
+function movesSoFar() {
+  let h = '<div class="h">' + (S.game ? "Your game" : "Moves so far") + '</div><div class="score">';
   if (!S.path.length) h += '<span class="empty">Starting position.</span>';
-  const shown = reviewing() ? S.review - 1 : S.path.length - 1;
+  const shown = shownPly() - 1;
+  const game = S.game;
   for (let i = 0; i < S.path.length; i++) {
     if (i % 2 === 0) h += '<span class="mn">' + (i / 2 + 1) + ".</span>";
+    const mark = game && game.marks.get(i);
+    const dev = game && game.a.dev && game.a.dev.ply === i;
+    let cls = "mv2";
+    let title = "";
+    if (mark) {
+      cls += " m-" + mark.kind;
+      title = mark.kind + (mark.best ? ", the engine prefers " + mark.best : "");
+    }
+    if (dev) {
+      cls += " m-dev";
+      title = (title ? title + "; " : "") + "left the course here";
+    }
     h +=
-      '<button class="mv2" data-ply="' +
+      '<button class="' +
+      cls +
+      '" data-ply="' +
       (i + 1) +
       '"' +
       (i === shown ? ' aria-current="true"' : "") +
+      (title ? ' title="' + esc(title) + '"' : "") +
       ">" +
       esc(S.path[i].san) +
+      (mark ? SYMBOL[mark.kind] : "") +
       "</button> ";
   }
   h += "</div>";
-  if (S.mode === "course" && S.lesson) {
-    const mv = lessonMoves();
-    h += '<div class="h">' + escMoves(S.lesson.name) + "</div>";
-    if (hide) h += '<div class="empty">Hidden during the test.</div>';
-    else {
-      h += '<div class="score">';
-      for (let j = 0; j < mv.length; j++) {
-        if (j % 2 === 0) h += '<span class="mn">' + (j / 2 + 1) + ".</span>";
-        h += '<span class="mv2' + (j < S.path.length ? "" : " masked") + '">' + esc(mv[j]) + "</span> ";
-        const n = noteAt(j);
-        if (n && j < S.path.length)
-          h += '<span class="note"><b>' + moveLabel(j) + " " + esc(mv[j]) + "</b>" + esc(n) + "</span>";
-      }
-      h += "</div>";
-    }
-  } else {
-    const cur = S.node,
-      kids = cur ? cur.order : [];
-    h += '<div class="h">Continuations from here</div>';
-    if (!cur) h += '<div class="empty">Off book.</div>';
-    else if (!kids.length) h += '<div class="empty">End of the line.</div>';
-    else
-      kids.forEach(function (san) {
-        const k = cur.kids[san];
-        const names = k.lines.map(function (id) {
-          return S.op._byId[id].name;
-        });
-        h +=
-          '<button class="br" data-go="' +
-          esc(san) +
-          '"><span class="san">' +
-          esc(san) +
-          "</span>" +
-          '<span><span class="nmx">' +
-          esc(k.lines.length === 1 ? names[0] : k.lines.length + " variations") +
-          "</span>" +
-          '<span class="sub">' +
-          esc(k.lines.length === 1 ? S.op._byId[k.lines[0]].gist : names.slice(0, 3).join(" \u00b7 ")) +
-          "</span></span></button>";
-      });
+  if (game)
+    h +=
+      '<p class="gnote">Pick a move to see the position after it. A move of your own on the board leaves the game and explores from there.</p>';
+  return h;
+}
+
+function lessonScore(hide) {
+  const mv = lessonMoves();
+  let h = '<div class="h">' + escMoves(S.lesson.name) + "</div>";
+  if (hide) return h + '<div class="empty">Hidden during the test.</div>';
+  h += '<div class="score">';
+  for (let j = 0; j < mv.length; j++) {
+    if (j % 2 === 0) h += '<span class="mn">' + (j / 2 + 1) + ".</span>";
+    h += '<span class="mv2' + (j < S.path.length ? "" : " masked") + '">' + esc(mv[j]) + "</span> ";
+    const n = noteAt(j);
+    if (n && j < S.path.length)
+      h += '<span class="note"><b>' + moveLabel(j) + " " + esc(mv[j]) + "</b>" + esc(n) + "</span>";
   }
+  return h + "</div>";
+}
+
+function continuations() {
+  const cur = lineNode();
+  const kids = cur ? cur.order : [];
+  let h = '<div class="h">Continuations from here</div>';
+  if (!cur) return h + '<div class="empty">Off book.</div>';
+  if (!kids.length) return h + '<div class="empty">End of the line.</div>';
+  for (const san of kids) {
+    const k = cur.kids[san];
+    const names = k.lines.map((id) => S.op._byId[id].name);
+    h +=
+      '<button class="br" data-go="' +
+      esc(san) +
+      '"><span class="san">' +
+      esc(san) +
+      "</span>" +
+      '<span><span class="nmx">' +
+      esc(k.lines.length === 1 ? names[0] : k.lines.length + " variations") +
+      "</span>" +
+      '<span class="sub">' +
+      esc(k.lines.length === 1 ? S.op._byId[k.lines[0]].gist : names.slice(0, 3).join(" \u00b7 ")) +
+      "</span></span></button>";
+  }
+  return h;
+}
+
+/* What you, and your opponents, played from the position on screen in your
+   fetched games (with the Games tab's filters), and how it went. */
+function yourGames(P) {
+  const key = positionKey(P);
+  const id = G.ctx.intern.get(key);
+  const at = id === undefined ? null : G.stats.explorer.get(id);
+  const filtered = G.filter.tc !== "all" || G.filter.color !== "all" || G.filter.rated;
+  const note = filtered ? ' <span class="xf">(filtered on the Games tab)</span>' : "";
+  if (!at)
+    return (
+      '<div class="h">In your games</div><div class="empty">None of your games reached this position.' + note + "</div>"
+    );
+  const ply = shownPly();
+  const playable = S.mode === "explore";
+  let h = "";
+  for (const c of ["w", "b"]) {
+    const moves = [...at[c].entries()].sort((x, y) => y[1].n - x[1].n);
+    if (!moves.length) continue;
+    const total = moves.reduce((t, [, mv]) => t + mv.n, 0);
+    const mine = (P.turn === E.WHITE) === (c === "w");
+    const course = G.ctx.rep.byKey[c === "w" ? "white" : "black"][key];
+    h +=
+      '<div class="h">In your games as ' +
+      (c === "w" ? "White" : "Black") +
+      " \u00b7 " +
+      total +
+      '</div><p class="xnote">' +
+      (mine ? "What you played here" : "What your opponents played here") +
+      ", and how you scored" +
+      note +
+      "</p>";
+    for (const [uci, mv] of moves.slice(0, 8)) {
+      const tag = course && course.kids[uci] ? '<span class="gtag in">course</span>' : "";
+      const inner =
+        '<span class="xsan">' +
+        esc(moveLabel(ply) + mv.san) +
+        '</span><span class="xbar"><i style="width:' +
+        Math.round((100 * mv.n) / total) +
+        '%"></i></span><span class="xn">' +
+        mv.n +
+        '</span><span class="xs">' +
+        gPct(mv.pts, mv.n) +
+        "</span>" +
+        tag;
+      h += playable
+        ? '<button class="xrow" data-xmove="' + uci + '" title="Play it on the board">' + inner + "</button>"
+        : '<div class="xrow">' + inner + "</div>";
+    }
+  }
+  return h;
+}
+
+export function renderLine() {
+  const hide = S.mode === "course" && S.phase === "test" && !S.finished;
+  const P = boardPos();
+  let h = trapCards(P) + movesSoFar();
+  if (S.mode === "course" && S.lesson) h += lessonScore(hide);
+  else if (S.op) h += continuations();
+  else if (!G.stats)
+    h +=
+      '<div class="empty">Pick an opening on the Course tab for its book moves, or fetch your games on the Games tab to see what you play.</div>';
+  if (G.stats && G.ctx && !hide) h += yourGames(P);
   pane.innerHTML = h;
 }
 export function renderIdeas() {
@@ -537,13 +630,13 @@ function onRailClick(ev) {
     startLesson(S.op.id, id, ph);
     return;
   }
-  const g = ev.target.closest("[data-go]");
+  const g = ev.target.closest("[data-go],[data-xmove]");
   if (g) {
-    const m = S.pos.moveFromSan(g.getAttribute("data-go"));
-    if (m) {
-      doMove(m);
-      exploreCoach();
-    }
+    const P = boardPos();
+    const m = g.hasAttribute("data-go")
+      ? P.moveFromSan(g.getAttribute("data-go"))
+      : uciToMove(P, g.getAttribute("data-xmove"));
+    if (m && (S.mode === "explore" || (S.mode === "play" && canMoveNow()))) userMove(m);
     return;
   }
   const pl = ev.target.closest("[data-ply]");
@@ -570,16 +663,7 @@ export function initRail() {
 /* A drilled mistake set up on the board in Explore, about to be played. */
 export function showTrapSetup(tr) {
   setMode("explore");
-  S.pos = new E.Position();
-  S.path = [];
-  S.node = S.op._tree;
-  tr.pre
-    .trim()
-    .split(/\s+/)
-    .forEach(function (s) {
-      const mm = S.pos.moveFromSan(s);
-      if (mm) doMove(mm);
-    });
+  loadLine(tr.pre.trim().split(/\s+/));
   S.orient = tr.pre.trim().split(/\s+/).length % 2 === 0 ? "white" : "black";
   renderBoard();
   S.tab = "line";

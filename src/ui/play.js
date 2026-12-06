@@ -2,7 +2,7 @@
    Play vs engine
    ============================================================ */
 import * as E from "../engine/index.js";
-import { Analyzer, uciToMove, whiteCp } from "../analyzer.js";
+import { Analyzer, uciToMove } from "../analyzer.js";
 import { S } from "../state.js";
 import { doMove } from "./board.js";
 import { setCoach } from "./coach.js";
@@ -27,7 +27,6 @@ export function engineMove() {
         checkEnd();
         return;
       }
-      S.engineInfo = { san: S.pos.san(m), depth: res.depth, cp: whiteCp(res, S.pos.turn) };
       const san = doMove(m);
       if (!checkEnd()) setCoach("Your move", "Engine played <b>" + esc(san) + "</b>.", null, null, "", null, "");
     },

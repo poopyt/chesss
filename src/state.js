@@ -23,7 +23,8 @@ export const S = {
   wrong: 0,
   mistakes: [],
   finished: false,
-  arrow: null,
+  arrow: null, // a move to show: { from, to }
+  arrowBad: null, // the move played instead, drawn in red beside it
   missPly: -1,
   missCount: 0, // tries at the current ply, so a test can withhold the answer once
   drills: [],
@@ -34,7 +35,6 @@ export const S = {
   busy: false,
   gen: 0,
   timer: null,
-  engineInfo: null,
   progress: {},
   lastEval: 0,
   groupOpen: {}, // lesson groups the student has opened or closed by hand
@@ -43,4 +43,6 @@ export const S = {
   // itself is untouched, so Forward always walks back to where you were.
   review: -1,
   reviewPos: null,
+  // a chess.com game shown on the board: { g, a, ... } (see games/viewer.js)
+  game: null,
 };

@@ -22,17 +22,14 @@ export function enterReview(ply) {
     return;
   }
   const p = new E.Position();
-  for (let i = 0; i < ply; i++) {
-    const m = p.moveFromSan(S.path[i].san);
-    if (!m) break;
-    p.make(m);
-  }
+  for (let i = 0; i < ply; i++) p.make(S.path[i].move);
   S.review = ply;
   S.reviewPos = p;
   S.sel = -1;
   S.legal = [];
   S.hint = 0;
   S.arrow = null;
+  S.arrowBad = null;
   S.badSq = -1;
 }
 export function exitReview() {
@@ -80,59 +77,39 @@ export function renderBoard() {
     h = boardEl.getBoundingClientRect().height;
   if (b && h > 40) b.style.height = Math.round(h) + "px";
 }
-export function arrowSvg() {
-  if (!S.arrow) return "";
-  const f = S.arrow.from,
-    t = S.arrow.to;
-  function cx(sq) {
-    const fl = sq & 15;
-    return (S.orient === "white" ? fl : 7 - fl) + 0.5;
-  }
-  function cy(sq) {
-    const r = sq >> 4;
-    return (S.orient === "white" ? r : 7 - r) + 0.5;
-  }
-  const x1 = cx(f),
-    y1 = cy(f),
-    x2 = cx(t),
-    y2 = cy(t);
-  const dx = x2 - x1,
-    dy = y2 - y1,
-    L = Math.sqrt(dx * dx + dy * dy) || 1,
-    ux = dx / L,
-    uy = dy / L;
-  const head = 0.36,
-    w = 0.18;
-  const sx = x1 + ux * 0.3,
-    sy = y1 + uy * 0.3,
-    ex = x2 - ux * head,
-    ey = y2 - uy * head;
-  const px = -uy,
-    py = ux;
+const ARROW_COLOUR = { good: "#5EA8A1", bad: "#CB6B6B" };
+function arrow(a, colour) {
+  const cx = (sq) => (S.orient === "white" ? sq & 15 : 7 - (sq & 15)) + 0.5;
+  const cy = (sq) => (S.orient === "white" ? sq >> 4 : 7 - (sq >> 4)) + 0.5;
+  const x1 = cx(a.from);
+  const y1 = cy(a.from);
+  const x2 = cx(a.to);
+  const y2 = cy(a.to);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const ux = (x2 - x1) / L;
+  const uy = (y2 - y1) / L;
+  const head = 0.36;
+  const w = 0.18;
+  const ex = x2 - ux * head;
+  const ey = y2 - uy * head;
+  const px = -uy;
+  const py = ux;
   return (
-    '<svg class="arrows" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">' +
-    '<line x1="' +
-    sx +
-    '" y1="' +
-    sy +
-    '" x2="' +
-    ex +
-    '" y2="' +
-    ey +
-    '" stroke="#5EA8A1" stroke-width="0.155" stroke-linecap="round" opacity="0.92"/>' +
-    '<polygon points="' +
-    x2 +
-    "," +
-    y2 +
-    " " +
-    (ex + px * w) +
-    "," +
-    (ey + py * w) +
-    " " +
-    (ex - px * w) +
-    "," +
-    (ey - py * w) +
-    '" fill="#5EA8A1" opacity="0.92"/></svg>'
+    `<line x1="${x1 + ux * 0.3}" y1="${y1 + uy * 0.3}" x2="${ex}" y2="${ey}" stroke="${colour}" ` +
+    `stroke-width="0.155" stroke-linecap="round" opacity="0.92"/>` +
+    `<polygon points="${x2},${y2} ${ex + px * w},${ey + py * w} ${ex - px * w},${ey - py * w}" ` +
+    `fill="${colour}" opacity="0.92"/>`
+  );
+}
+/* S.arrow is the move to look at (teal); S.arrowBad, when set, the move that
+   was played instead (rose). */
+export function arrowSvg() {
+  if (!S.arrow && !S.arrowBad) return "";
+  return (
+    '<svg class="arrows" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    (S.arrowBad ? arrow(S.arrowBad, ARROW_COLOUR.bad) : "") +
+    (S.arrow ? arrow(S.arrow, ARROW_COLOUR.good) : "") +
+    "</svg>"
   );
 }
 export function initBoard() {
@@ -178,23 +155,48 @@ export function doMove(m) {
   S.hint = 0;
   S.badSq = -1;
   S.arrow = null;
+  S.arrowBad = null;
   renderBoard();
   renderRail();
   updateEval();
   return san;
 }
+/**
+ * Sets the live position to `sans` played from the start, without drawing
+ * anything: the caller renders once at the end. Follows the current
+ * opening's book tree as far as the moves go. Stops at an illegal move and
+ * returns how many moves were played.
+ */
+export function loadLine(sans) {
+  exitReview();
+  S.pos = new E.Position();
+  S.path = [];
+  S.node = S.op ? S.op._tree : null;
+  S.last = null;
+  for (const t of sans) {
+    const m = S.pos.moveFromSan(t);
+    if (!m) break;
+    const san = S.pos.san(m);
+    S.pos.make(m);
+    S.path.push({ san, move: m });
+    S.node = S.node && S.node.kids[san] ? S.node.kids[san] : null;
+    S.last = { from: m.from, to: m.to };
+  }
+  S.sel = -1;
+  S.legal = [];
+  S.hint = 0;
+  S.badSq = -1;
+  S.arrow = null;
+  S.arrowBad = null;
+  return S.path.length;
+}
 export function resetTo(n) {
   cancelDiagnosis();
   exitReview();
-  const keep = S.path.slice(0, n);
-  S.pos = new E.Position();
-  S.node = S.op ? S.op._tree : null;
-  S.path = [];
-  S.last = null;
-  keep.forEach(function (t) {
-    const m = S.pos.moveFromSan(t.san);
-    if (m) doMove(m);
-  });
+  loadLine(S.path.slice(0, n).map((t) => t.san));
+  renderBoard();
+  renderRail();
+  updateEval();
   S.sel = -1;
   S.legal = [];
   S.hint = 0;

@@ -2,6 +2,7 @@
    Modes & controls
    ============================================================ */
 import * as E from "../engine/index.js";
+import { gameCoach } from "../games/actions.js";
 import { S } from "../state.js";
 import { doMove, enterReview, exitReview, renderBoard, reviewing, updateEval } from "./board.js";
 import { phaseLabel, setCoach, setPrev } from "./coach.js";
@@ -35,6 +36,7 @@ export function setMode(m) {
     S.timer = null;
   }
   S.busy = false;
+  S.game = null;
   cancelDiagnosis();
   exitReview();
   S.mode = m;
@@ -110,6 +112,10 @@ function showMove() {
    only changes what is on screen, so Forward always walks back to the live
    position and the lesson picks up where it left off. */
 export function reviewCoach() {
+  if (S.game) {
+    gameCoach();
+    return;
+  }
   const i = S.review - 1,
     left = S.path.length - S.review;
   const note = S.mode === "course" && S.lesson && S.phase !== "side" ? noteAt(i) : null;
@@ -155,6 +161,10 @@ export function resumeLive() {
   S.sel = -1;
   S.legal = [];
   showPosition();
+  if (S.game) {
+    gameCoach();
+    return;
+  }
   if (S.mode === "explore") {
     exploreCoach();
     return;

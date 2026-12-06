@@ -1,74 +1,89 @@
-/* ---------- all games ---------- */
-import * as E from "../engine/index.js";
+/* Statistics over many analysed games: what you reach, where you and your
+   opponents leave the course, what the engine found, and what to work on.
+   Pure: the input is the games, each with ._a from analyseGame, and a filter. */
 import { opOfLesson, prog } from "../course/progress.js";
-import { BOOK, fenKey, groupKey, lessonList, sidelinesFor } from "../course/repertoire.js";
-import { G } from "./state.js";
-export function gFiltered() {
-  return G.filter === "all"
-    ? G.games
-    : G.games.filter(function (g) {
-        return g.tc === G.filter;
-      });
+import { BOOK, groupKey, lessonList, sidelinesFor } from "../course/repertoire.js";
+import { LIMITS } from "./review.js";
+
+export const DEFAULT_FILTER = Object.freeze({ tc: "all", color: "all", rated: false });
+
+export function matches(g, f) {
+  if (f.tc !== "all" && g.tc !== f.tc) return false;
+  if (f.color !== "all" && g.c !== f.color) return false;
+  if (f.rated && !g.rt) return false;
+  return true;
 }
-export function gAggregate() {
+
+const bump = (o, k, init) => o[k] || (o[k] = init());
+
+/**
+ * Everything the Games tab and the course counters show, for the games that
+ * pass `filter`. `eng` holds engine verdicts on course deviations
+ * ("fenKey uci" -> centipawns lost).
+ */
+export function aggregate(games, filter = DEFAULT_FILTER, { eng = {} } = {}) {
   const st = {
     n: 0,
     pts: 0,
-    col: { w: { n: 0, pts: 0 }, b: { n: 0, pts: 0 } },
+    col: { w: { n: 0, pts: 0, ev: 0, evn: 0 }, b: { n: 0, pts: 0, ev: 0, evn: 0 } },
     named: 0,
     covered: 0,
+    reviewed: 0,
     lines: {},
     groups: {},
     ops: {},
     devs: {},
     fams: { w: {}, b: {} },
-    tc: {},
+    mistakes: {},
+    explorer: new Map(),
+    // totals over every game, so the filter buttons can show what each holds
+    all: { tc: {}, color: { w: 0, b: 0 }, rated: 0 },
   };
-  G.games.forEach(function (g) {
-    st.tc[g.tc] = (st.tc[g.tc] || 0) + 1;
-  });
-  gFiltered().forEach(function (g) {
+  for (const g of games) {
+    st.all.tc[g.tc] = (st.all.tc[g.tc] || 0) + 1;
+    st.all.color[g.c]++;
+    if (g.rt) st.all.rated++;
+  }
+  for (const g of games) {
     const a = g._a;
-    if (!a) return;
+    if (!a || !matches(g, filter)) continue;
     const r = g.r;
     st.n++;
     st.pts += r;
-    st.col[g.c].n++;
-    st.col[g.c].pts += r;
+    const col = st.col[g.c];
+    col.n++;
+    col.pts += r;
     if (a.eco) st.named++;
     if (a.op) {
       st.covered++;
-      const o = (st.ops[a.op.id] = st.ops[a.op.id] || { n: 0, pts: 0 });
+      const o = bump(st.ops, a.op.id, () => ({ n: 0, pts: 0 }));
       o.n++;
       o.pts += r;
     }
     if (a.group) {
-      const gk = groupKey(a.group.op, a.group.g),
-        gs = (st.groups[gk] = st.groups[gk] || { n: 0, pts: 0 });
+      const gs = bump(st.groups, groupKey(a.group.op, a.group.g), () => ({ n: 0, pts: 0 }));
       gs.n++;
       gs.pts += r;
     }
     if (a.lesson) {
-      const id = a.lesson.line.id,
-        ls = (st.lines[id] = st.lines[id] || { n: 0, pts: 0, full: 0, me: 0, opp: 0, at: {} });
+      const id = a.lesson.line.id;
+      const ls = bump(st.lines, id, () => ({ n: 0, pts: 0, full: 0, me: 0, opp: 0, at: {} }));
       ls.n++;
       ls.pts += r;
       if (a.full) ls.full++;
       if (a.dev) {
-        if (a.dev.me) ls.me++;
-        else ls.opp++;
         if (a.dev.me) {
-          const ak = a.dev.node.id + "|" + a.dev.uci,
-            at = (ls.at[ak] = ls.at[ak] || { n: 0, dev: a.dev });
+          ls.me++;
+          const at = bump(ls.at, a.dev.node.id + "|" + a.dev.uci, () => ({ n: 0, dev: a.dev }));
           at.n++;
-        }
+        } else ls.opp++;
       }
     }
     if (a.dev) {
-      const d = a.dev,
-        dk = g.c + d.node.id + "|" + d.uci;
-      const it = (st.devs[dk] = st.devs[dk] || {
-        key: dk,
+      const d = a.dev;
+      const key = g.c + d.node.id + "|" + d.uci;
+      const it = bump(st.devs, key, () => ({
+        key,
         side: g.c,
         node: d.node,
         me: d.me,
@@ -81,134 +96,174 @@ export function gAggregate() {
         n: 0,
         pts: 0,
         lc: {},
-        ek: fenKey(new E.Position(d.fen)) + " " + d.uci,
-      });
+        games: [],
+        replied: 0,
+        punished: 0,
+        ek: d.fen.split(" ").slice(0, 4).join(" ") + " " + d.uci,
+      }));
       it.n++;
       it.pts += r;
+      it.games.push(g.id);
       if (a.lesson) it.lc[a.lesson.line.id] = (it.lc[a.lesson.line.id] || 0) + 1;
+      if (d.punished != null) {
+        it.replied++;
+        if (d.punished) it.punished++;
+      }
     }
-    const fname = a.eco ? a.eco.fam : "Unnamed",
-      fam = (st.fams[g.c][fname] = st.fams[g.c][fname] || { name: fname, c: g.c, n: 0, pts: 0, cov: 0, vars: {} });
+    const fname = a.eco ? a.eco.fam : "Unnamed";
+    const fam = bump(st.fams[g.c], fname, () => ({
+      name: fname,
+      c: g.c,
+      n: 0,
+      pts: 0,
+      cov: 0,
+      ev: 0,
+      evn: 0,
+      vars: {},
+    }));
     fam.n++;
     fam.pts += r;
     if (a.op) fam.cov++;
-    const vname = a.eco ? a.eco.name : "Unnamed",
-      v = (fam.vars[vname] = fam.vars[vname] || { name: vname, eco: a.eco ? a.eco.eco : "", n: 0, pts: 0 });
+    const vname = a.eco ? a.eco.name : "Unnamed";
+    const v = bump(fam.vars, vname, () => ({ name: vname, eco: a.eco ? a.eco.eco : "", n: 0, pts: 0 }));
     v.n++;
     v.pts += r;
-  });
-  // the deviation each lesson is most often left by, for its counter
-  Object.keys(st.lines).forEach(function (id) {
-    const ls = st.lines[id];
+    if (g.rv) {
+      st.reviewed++;
+      fam.ev += g.rv.e;
+      fam.evn++;
+      col.ev += g.rv.e;
+      col.evn++;
+      for (const [ply, pct, cp, best] of g.rv.m) {
+        const step = a.trail[ply];
+        if (!step) continue;
+        const key = g.c + "|" + step[0] + "|" + step[1];
+        const it = bump(st.mistakes, key, () => ({
+          key,
+          side: g.c,
+          ply,
+          san: step[2],
+          best,
+          n: 0,
+          pct: 0,
+          cp: 0,
+          games: [],
+        }));
+        it.n++;
+        it.pct += pct;
+        it.cp += cp;
+        it.games.push(g.id);
+      }
+    }
+    for (const [pid, uci, san] of a.trail) {
+      let at = st.explorer.get(pid);
+      if (!at) st.explorer.set(pid, (at = { w: new Map(), b: new Map() }));
+      let mv = at[g.c].get(uci);
+      if (!mv) at[g.c].set(uci, (mv = { san, n: 0, pts: 0 }));
+      mv.n++;
+      mv.pts += r;
+    }
+  }
+  // the departure each lesson is most often left by, for its counter
+  for (const ls of Object.values(st.lines)) {
     let top = null;
-    Object.keys(ls.at).forEach(function (k) {
-      if (!top || ls.at[k].n > top.n) top = ls.at[k];
-    });
+    for (const at of Object.values(ls.at)) if (!top || at.n > top.n) top = at;
     ls.top = top;
     delete ls.at;
-  });
-  const devs = Object.keys(st.devs).map(function (k) {
-    return st.devs[k];
-  });
-  devs.forEach(function (d) {
-    d.lesson = gDevLesson(d);
-  });
-  const byN = function (a, b) {
-    return b.n - a.n || a.pts / a.n - b.pts / b.n;
-  };
-  st.devMe = devs
-    .filter(function (d) {
-      return d.me;
-    })
-    .sort(byN);
-  st.devOpp = devs
-    .filter(function (d) {
-      return !d.me;
-    })
-    .sort(byN);
-  const gaps = [];
-  ["w", "b"].forEach(function (c) {
-    Object.keys(st.fams[c]).forEach(function (k) {
-      const f = st.fams[c][k];
+  }
+  const devs = Object.values(st.devs);
+  for (const d of devs) d.lesson = devLesson(d);
+  const byN = (a, b) => b.n - a.n || a.pts / a.n - b.pts / b.n;
+  st.devMe = devs.filter((d) => d.me).sort(byN);
+  st.devOpp = devs.filter((d) => !d.me).sort(byN);
+  st.mistakeList = Object.values(st.mistakes).sort((a, b) => b.n - a.n || b.pct - a.pct);
+  st.gaps = [];
+  for (const c of ["w", "b"]) {
+    for (const f of Object.values(st.fams[c])) {
       f.un = f.n - f.cov;
-      if (f.un > 0 && f.cov / f.n < 0.5) gaps.push(f);
-    });
-  });
-  st.gaps = gaps.sort(function (a, b) {
-    return b.un - a.un;
-  });
-  G.stats = st;
+      if (f.un > 0 && f.cov / f.n < 0.5) st.gaps.push(f);
+    }
+  }
+  st.gaps.sort((a, b) => b.un - a.un);
+  st.eng = eng;
   return st;
 }
-/* The lesson to practise for a deviation: the one most of those games had
-   reached, or else the first lesson in course order that passes through. */
-export function gDevLesson(d) {
+
+/** The lesson to practise for a departure: the one most of those games had
+    reached, or else the first lesson in course order that passes through. */
+export function devLesson(d) {
   let best = null;
   let bn = 0;
-  Object.keys(d.lc).forEach(function (id) {
-    if (d.lc[id] > bn) {
-      bn = d.lc[id];
+  for (const [id, n] of Object.entries(d.lc)) {
+    if (n > bn) {
+      bn = n;
       best = id;
     }
-  });
+  }
   if (best) {
     const op = opOfLesson(best);
-    if (op) return { op: op, line: op._byId[best] };
+    if (op) return { op, line: op._byId[best] };
   }
   let pick = null;
-  let pi = 1e9;
-  d.node.lessons.forEach(function (x) {
-    if (
-      d.node.ends.some(function (e) {
-        return e.line === x.line;
-      })
-    )
-      return;
+  let pi = Infinity;
+  for (const x of d.node.lessons) {
+    if (d.node.ends.some((e) => e.line === x.line)) continue;
     const i = lessonList(x.op).indexOf(x.line);
     if (i >= 0 && i < pi) {
       pi = i;
       pick = x;
     }
-  });
+  }
   return pick || d.node.lessons[0] || null;
 }
-/* Where a drilled mistake is practised: the sideline drills of a lesson that
-   reaches it, or failing that the trap shown on the board in Explore. */
-export function gTrapDrill(d) {
+
+/** Where a drilled mistake is practised: the sideline drills of a lesson that
+    reaches it, or null (it is then shown on the board in Explore). */
+export function trapDrill(d) {
   if (!d.trap) return null;
-  let found = null;
-  d.node.lessons.forEach(function (x) {
-    if (found || x.op !== d.trap.op) return;
+  for (const x of d.node.lessons) {
+    if (x.op !== d.trap.op) continue;
     const i = sidelinesFor(x.op, x.line).indexOf(d.trap.t);
-    if (i >= 0) found = { op: x.op, line: x.line, idx: i };
-  });
-  return found;
+    if (i >= 0) return { op: x.op, line: x.line, idx: i };
+  }
+  return null;
 }
-/* What to work on, most useful first. */
-export function gRecs(st) {
+
+/** Engine verdict weight: a departure the engine calls fine matters less. */
+function costWeight(cost) {
+  if (cost == null) return 1;
+  return cost < 40 ? 0.35 : cost < 120 ? 1 : 1.6;
+}
+
+/** What to work on, most useful first. */
+export function recommendations(st) {
   const out = [];
-  st.devMe.forEach(function (d) {
-    if (d.n < 2) return;
-    const cost = G.eng[d.ek],
-      w = cost == null ? 1 : cost < 40 ? 0.35 : cost < 120 ? 1 : 1.6;
-    out.push({ kind: "me", pri: d.n * (1.5 - d.pts / d.n) * w, d: d });
-  });
-  BOOK.forEach(function (op) {
-    op.lines.forEach(function (l) {
+  for (const m of st.mistakeList) {
+    if (m.n < 2) continue;
+    const avg = m.pct / m.n;
+    out.push({ kind: "mistake", pri: m.n * (avg / LIMITS.inaccuracy), m });
+  }
+  for (const d of st.devMe) {
+    if (d.n < 2) continue;
+    out.push({ kind: "me", pri: d.n * (1.5 - d.pts / d.n) * costWeight(st.eng[d.ek]), d });
+  }
+  for (const op of BOOK) {
+    for (const l of op.lines) {
       const c = st.lines[l.id];
-      if (!c || c.n < 3 || prog(l.id).test >= 80) return;
-      out.push({ kind: "learn", pri: c.n * 0.7 * (1.5 - c.pts / c.n), op: op, line: l, c: c });
-    });
-  });
-  st.devOpp.forEach(function (d) {
-    if (d.n < 2) return;
-    if (d.trap) out.push({ kind: "trap", pri: d.n * 1.1, d: d });
-    else if (d.n >= 3) out.push({ kind: "opp", pri: d.n * (1.5 - d.pts / d.n) * 0.8, d: d });
-  });
-  st.gaps.forEach(function (f) {
-    if (f.un >= 5 && f.name !== "Unnamed") out.push({ kind: "gap", pri: f.un * 0.4 * (1.5 - f.pts / f.n), f: f });
-  });
-  return out.sort(function (a, b) {
-    return b.pri - a.pri;
-  });
+      if (!c || c.n < 3 || prog(l.id).test >= 80) continue;
+      out.push({ kind: "learn", pri: c.n * 0.7 * (1.5 - c.pts / c.n), op, line: l, c });
+    }
+  }
+  for (const d of st.devOpp) {
+    if (d.n < 2) continue;
+    if (d.trap) {
+      // a punishment you keep missing is worth more than one you find
+      const missed = d.replied ? d.replied - d.punished : d.n;
+      if (missed > 0 || !d.replied) out.push({ kind: "trap", pri: 0.4 * d.n + 1.1 * missed, d });
+    } else if (d.n >= 3) out.push({ kind: "opp", pri: d.n * (1.5 - d.pts / d.n) * 0.8, d });
+  }
+  for (const f of st.gaps) {
+    if (f.un >= 5 && f.name !== "Unnamed") out.push({ kind: "gap", pri: f.un * 0.4 * (1.5 - f.pts / f.n), f });
+  }
+  return out.sort((a, b) => b.pri - a.pri);
 }

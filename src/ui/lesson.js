@@ -66,6 +66,7 @@ export function startLesson(opId, lineId, phase) {
     if (o.id === opId) op = o;
   });
   if (!op) return;
+  S.game = null;
   S.gen++;
   if (S.timer) {
     clearTimeout(S.timer);
@@ -375,6 +376,7 @@ export function wrongMove(m, san) {
    position — still playing your own colour. */
 export function playOnFromHere() {
   const side = S.student;
+  S.game = null;
   S.gen++;
   if (S.timer) {
     clearTimeout(S.timer);
