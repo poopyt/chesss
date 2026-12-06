@@ -1,0 +1,78 @@
+# Kibitz
+
+A chess opening trainer that runs entirely in the browser. It teaches one opening at a time (watch a variation played with explanations, reproduce it from memory, then punish the mistakes opponents typically make) and measures your chess.com games against what you have learned.
+
+- **Course**: 136 variations across seven openings (Italian, Ruy Lopez, Vienna as White; Sicilian, King's Indian, the Italian and other 1.e4 e5 answers as Black), each taught, tested and scheduled for spaced review.
+- **Explore and Play**: browse the repertoire as a move tree, or play any position out against Stockfish.
+- **Games**: reads your public chess.com archive and shows which lessons you reach, where you and your opponents leave the course, whether you punish the mistakes the course drills, and, with an engine review, where your openings actually go wrong. Every game can be stepped through on the board, and the Line tab shows what you have played from any position.
+
+Analysis uses [Stockfish](https://github.com/niklasf/stockfish.js) (GPL v3), loaded at runtime from a CDN. When it cannot be loaded, a small built-in engine takes over.
+
+## Running it
+
+The repository needs no build to run. `index.html` loads native ES modules, so any static file server works, and so does GitHub Pages serving the repository as it is:
+
+```sh
+npm install        # once, for the dev tools
+npm run dev        # http://localhost:5173 with live reload
+```
+
+`npm run build` writes `dist/index.html`: one self-contained file (about 400 KB) with every script, style and data table inlined. It opens straight from disk, can be shared as a single download, and runs inside a Claude artifact (where it saves progress through the host's storage API).
+
+## Development
+
+| Command                           | What it does                                                            |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `npm run dev`                     | Vite dev server                                                         |
+| `npm test`                        | unit and data-integrity tests (Vitest)                                  |
+| `npm run test:e2e`                | browser tests (Playwright), against the source and, once built, `dist/` |
+| `npm run lint` / `npm run format` | ESLint / Prettier                                                       |
+| `npm run build`                   | the single-file build in `dist/`                                        |
+| `npm run check`                   | everything CI runs, in order                                            |
+
+Node 22 (see `.nvmrc`). CI runs `npm run check` on every push and pull request and keeps the single-file build as a downloadable artifact.
+
+The end-to-end tests block the Stockfish CDN, so they run against the built-in engine, and serve chess.com from fixtures (`tests/fixtures/chesscom.js`), so they need no network.
+
+## Layout
+
+```
+index.html              markup only; loads src/styles/app.css and src/main.js
+src/
+  main.js               entry point: wires up the page, in order
+  engine/               board, move generation, SAN, search, draw rules (no DOM)
+  analyzer.js           Stockfish in a worker + built-in fallback, one job at a time
+  data/                 the course: BOOK, MORE, SIDELINES, GROUPS, and the opening-name table
+  course/               indexing the course: move trees, traps, groups; progress and review
+  games/                chess.com: client, analysis, statistics, engine review, the Games tab
+  ui/                   board, coach, lessons, drills, rail tabs, controls
+  state.js, store.js    UI state; storage (localStorage, Claude host storage, or memory)
+tests/
+  unit/                 engine, analyzer, store, games, and the integrity of every lesson
+  e2e/                  user flows in Chromium
+tools/build-eco.py      regenerates src/data/eco.js from the lichess opening table
+```
+
+Importing a module never touches the page; `main.js` calls each module's `init*` function. The pure modules (`engine/`, `course/`, and most of `games/`) run under Node and are unit-tested directly.
+
+## Adding to the course
+
+Lessons are plain data in `src/data/`. Each line's `moves` must be written exactly as the engine writes SAN, because the trainer compares the student's move with the lesson text: check marks included, disambiguation only where a move needs it. `npm test` replays every lesson, trap, drill and group and fails on anything illegal or mis-written, and on duplicate ids or notes pointing past the end of a line. See the comments at the top of each data file for its fields.
+
+To refresh opening names, download `a.tsv` to `e.tsv` from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) and run `python3 tools/build-eco.py <folder> > src/data/eco.js`.
+
+## The Games tab
+
+Only the username is sent to chess.com's [public API](https://www.chess.com/news/view/published-data-api), one request at a time. Games are kept in the browser, up to the 4,000 most recent. "Get new games" re-reads only the months that can still change, plus any an interrupted fetch left behind.
+
+For each game, Kibitz:
+
+- names the opening by the position reached, whatever the move order, from the lichess table;
+- follows the game through the whole repertoire for that colour. A game that reaches a course position by another move order counts as in the course;
+- records where it left the course for good, who left, whether that was a mistake the course drills, and whether you answered with the drilled punishment.
+
+The **engine review** grades your moves from where the game leaves named theory or the course, up to move 15. A move's grade is the share of winning chances it gives away (inaccuracy 10%, mistake 20%, blunder 30%), the measure lichess uses, so a lost position's slips weigh little. Mistakes you repeat across games head the recommendations, and every opening shows your average standing after move 10. Scores are cached by position and saved, so a position shared by many games is only searched once.
+
+## Deployment
+
+GitHub Pages can serve the branch as it is. To serve the optimised single file instead, set **Settings → Pages → Source** to **GitHub Actions** and run the **Deploy to Pages** workflow.
