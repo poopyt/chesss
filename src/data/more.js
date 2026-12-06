@@ -187,7 +187,7 @@ export const MORE = {
       eco: "C51",
       v: "∞",
       gist: "Black refuses the pawn and offers one of his own to blow the centre open.",
-      moves: "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 d5 exd5 Nxb4 O-O Nf6 Nxe5 Bd6 Bb5+ Bd7 Nxd7 Nfxd7 d4 O-O c3 Nxd5",
+      moves: "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 d5 exd5 Nxb4 O-O Nf6 Nxe5 Bd6 Bb5+ Bd7 Nxd7 Nxd7 d4 O-O c3 Nxd5",
       notes: {
         7: "Meeting a wing attack with a central counter \u2014 the principle applies even in gambits.",
         9: "...Nxb4 grabs the pawn back and threatens the fork on c2.",

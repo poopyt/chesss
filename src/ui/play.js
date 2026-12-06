@@ -33,18 +33,30 @@ export function engineMove() {
     },
   );
 }
-export function checkEnd() {
-  if (S.pos.moves().length === 0) {
-    setCoach(
-      S.pos.inCheck() ? "Checkmate" : "Stalemate",
-      S.pos.inCheck() ? (S.pos.turn === E.WHITE ? "Black" : "White") + " wins." : "Drawn.",
-      "ok",
-      null,
-      "",
-      null,
-      "",
-    );
-    return true;
+/** The game's result if it is over, from the moves played since the start. */
+export function playOutcome() {
+  const p = new E.Position();
+  const keys = [E.positionKey(p)];
+  for (const t of S.path) {
+    p.make(t.move);
+    keys.push(E.positionKey(p));
   }
-  return false;
+  return E.outcome(S.pos, keys);
+}
+const END_TITLE = { checkmate: "Checkmate", stalemate: "Stalemate" };
+/** Announces the end of the game, if it has ended. */
+export function checkEnd() {
+  const o = playOutcome();
+  if (!o) return false;
+  const winner = o.result === "1-0" ? "White" : o.result === "0-1" ? "Black" : null;
+  setCoach(
+    END_TITLE[o.reason] || "Draw",
+    winner ? winner + " wins." : "Drawn by " + o.reason + ".",
+    "ok",
+    null,
+    "",
+    null,
+    "",
+  );
+  return true;
 }

@@ -57,11 +57,16 @@ export function setMode(m) {
     return;
   }
   if (m === "play") {
-    S.orient = S.pos.turn === E.WHITE ? "white" : "black";
+    S.playSide = S.pos.turn === E.WHITE ? "white" : "black";
+    S.orient = S.playSide;
     renderBoard();
     renderRail();
     focusBoard();
-    setCoach("Play from here", "You are " + S.orient + " and it is your move. The engine takes the other side.", "ok");
+    setCoach(
+      "Play from here",
+      "You are " + S.playSide + " and it is your move. The engine takes the other side.",
+      "ok",
+    );
   }
 }
 /* "Show me": reveal the move the lesson wants, without playing it. */
@@ -120,37 +125,42 @@ export function reviewCoach() {
   const b = document.getElementById("aResume");
   if (b) b.onclick = resumeLive;
 }
-export function stepBack() {
-  const cur = reviewing() ? S.review : S.path.length;
-  if (cur <= 0) return;
-  enterReview(cur - 1);
+/* Redraw what follows the position on screen: the board, the eval bar, and
+   the tabs that describe that position. */
+function showPosition() {
   renderBoard();
   updateEval();
-  reviewCoach();
+  if (S.tab === "line" || S.tab === "eng") renderRail();
 }
-export function stepForward() {
-  const nxt = S.review + 1;
-  if (nxt >= S.path.length) {
+/** Step the board to `ply` plies into the line, without taking anything back. */
+export function reviewAt(ply) {
+  if (ply >= S.path.length) {
     resumeLive();
     return;
   }
-  enterReview(nxt);
-  renderBoard();
-  updateEval();
+  enterReview(ply);
+  showPosition();
   reviewCoach();
+}
+export function stepBack() {
+  const cur = reviewing() ? S.review : S.path.length;
+  if (cur <= 0) return;
+  reviewAt(cur - 1);
+}
+export function stepForward() {
+  reviewAt(S.review + 1);
 }
 export function resumeLive() {
   exitReview();
   S.sel = -1;
   S.legal = [];
-  renderBoard();
-  updateEval();
+  showPosition();
   if (S.mode === "explore") {
     exploreCoach();
     return;
   }
   if (S.mode === "play") {
-    const mine = S.pos.turn === (S.orient === "white" ? E.WHITE : E.BLACK);
+    const mine = S.pos.turn === (S.playSide === "white" ? E.WHITE : E.BLACK);
     setCoach(
       mine ? "Your move" : "Engine to move",
       S.path.length ? "Back at the game after <b>" + esc(S.path[S.path.length - 1].san) + "</b>." : "",
@@ -240,8 +250,27 @@ export function initControls() {
   document.getElementById("bRestart").onclick = function () {
     if (S.lesson) startLesson(S.op.id, S.lesson.id, S.phase);
   };
+  // the tab strip follows the ARIA tabs pattern: arrows move between tabs
+  document.querySelector('[role="tablist"]').addEventListener("keydown", (e) => {
+    const ids = Object.keys(TABS);
+    const i = ids.indexOf(e.target.id);
+    if (i < 0) return;
+    let j = -1;
+    if (e.key === "ArrowRight") j = (i + 1) % ids.length;
+    else if (e.key === "ArrowLeft") j = (i + ids.length - 1) % ids.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = ids.length - 1;
+    if (j < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    S.tab = TABS[ids[j]];
+    renderRail();
+    document.getElementById(ids[j]).focus();
+  });
   document.addEventListener("keydown", function (e) {
-    if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+    const t = e.target;
+    if (t.tagName === "SELECT" || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "ArrowLeft") {
       document.getElementById("bPrev").click();
       e.preventDefault();

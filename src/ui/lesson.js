@@ -1,6 +1,6 @@
 import * as E from "../engine/index.js";
 import { prog, scheduleNext } from "../course/progress.js";
-import { BOOK, fenKey, groupKey, newGroupNote, sidelinesFor } from "../course/repertoire.js";
+import { BOOK, fenKey, groupKey, lessonList, newGroupNote, sidelinesFor } from "../course/repertoire.js";
 import { boardEl, pane } from "../dom.js";
 import { S } from "../state.js";
 import { doMove, exitReview, renderBoard, updateEval } from "./board.js";
@@ -30,9 +30,6 @@ export function noteAt(i) {
    Course flow: main line first, then one variation at a time,
    each taught (learn) and then examined (test).
    ============================================================ */
-export function lessonList(op) {
-  return op._order || op.lines;
-}
 export function startOpening(opId) {
   let op = null;
   BOOK.forEach(function (o) {
@@ -391,6 +388,7 @@ export function playOnFromHere() {
   setPrev("");
   S.finished = false;
   S.orient = side;
+  S.playSide = side;
   S.sel = -1;
   S.legal = [];
   S.hint = 0;

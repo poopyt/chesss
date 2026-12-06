@@ -2,7 +2,7 @@
    Diagnosis (async, engine-backed)
    ============================================================ */
 import * as E from "../engine/index.js";
-import { Analyzer, uciToMove, whiteCp } from "../analyzer.js";
+import { Analyzer, moveLoss, uciToMove, whiteCp } from "../analyzer.js";
 import { S } from "../state.js";
 import { doMove, renderBoard, resetTo } from "./board.js";
 import { setCoach } from "./coach.js";
@@ -59,8 +59,7 @@ export function cancelDiagnosis() {
 export function diagnose(pos, move, san, cb) {
   cancelDiagnosis();
   const my = diagSeq;
-  const turn = pos.turn,
-    sign = turn === E.WHITE ? 1 : -1;
+  const turn = pos.turn;
   const fenBefore = pos.fen();
   const nx = pos.clone();
   nx.make(move);
@@ -75,8 +74,13 @@ export function diagnose(pos, move, san, cb) {
         Analyzer.go(fenAfter, { depth: deep }, function (b) {
           if (my !== diagSeq) return;
           const after = whiteCp(b, nx.turn);
-          d.cost = Math.round((before - after) * sign);
-          if (d.cost >= 50) d.costLabel = "engine: " + (d.cost / 100).toFixed(2) + " pawns worse than the book move";
+          const loss = moveLoss(before, after, turn === E.WHITE);
+          d.cost = loss.cp;
+          d.mate = loss.mate;
+          if (loss.mate === "allows") d.costLabel = "engine: this allows a forced mate";
+          else if (loss.mate === "misses") d.costLabel = "engine: this misses a forced mate";
+          else if (d.cost >= 50)
+            d.costLabel = "engine: " + (d.cost / 100).toFixed(2) + " pawns worse than the book move";
           const reply = b.best ? uciToMove(nx.clone(), b.best) : null;
           if (reply) {
             const rsan = nx.clone().san(reply);
@@ -119,7 +123,9 @@ export function whyHtml(d, trap) {
     if (trap.caveat) h += '<br><span style="color:var(--ink3);font-size:11.5px">' + esc(trap.caveat) + "</span>";
     if (trap.bestWhy) h += "<br><br><b>Instead:</b> " + esc(trap.bestWhy);
   } else if (d) {
-    if (d.cost >= 150) h += "<b>That is a serious mistake.</b> ";
+    if (d.mate === "allows") h += "<b>That allows a forced mate.</b> ";
+    else if (d.mate === "misses") h += "<b>That misses a forced mate.</b> ";
+    else if (d.cost >= 150) h += "<b>That is a serious mistake.</b> ";
     else if (d.cost >= 50) h += "<b>That loses about " + (d.cost / 100).toFixed(1) + " pawns.</b> ";
     else h += "<b>Not a blunder \u2014 but not the move this line plays.</b> ";
     if (d.reasons.length) {

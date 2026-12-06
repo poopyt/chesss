@@ -11,7 +11,8 @@ export const S = {
   pos: new E.Position(),
   path: [],
   node: null,
-  student: "white", // side the user plays
+  student: "white", // side the user plays in the course
+  playSide: "white", // side the user plays against the engine (the board can be flipped freely)
   orient: "white",
   sel: -1,
   legal: [],

@@ -84,8 +84,19 @@ BOOK.forEach(function (op) {
     });
   });
 });
+/** The drillable opponent mistakes a lesson passes through, deepest first.
+    The data never changes after loading, so each lesson's list is kept. */
+const sidelineCache = new WeakMap();
 export function sidelinesFor(op, lesson) {
   if (!op._sides || !lesson) return [];
+  let list = sidelineCache.get(lesson);
+  if (!list) {
+    list = findSidelines(op, lesson);
+    sidelineCache.set(lesson, list);
+  }
+  return list;
+}
+function findSidelines(op, lesson) {
   const mv = lesson.moves.trim();
   return op._sides
     .filter(function (t) {
@@ -233,6 +244,10 @@ BOOK.forEach(function (op) {
 /* Openings with more lessons than this show only the group you are working
    in until another is opened; smaller ones show every group. */
 export const FOLD_OVER = 14;
+/** The lessons of an opening in course order. */
+export function lessonList(op) {
+  return op._order || op.lines;
+}
 export function groupKey(op, g) {
   return op.id + "|" + g.key;
 }

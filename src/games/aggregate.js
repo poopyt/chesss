@@ -1,9 +1,8 @@
 /* ---------- all games ---------- */
 import * as E from "../engine/index.js";
 import { opOfLesson, prog } from "../course/progress.js";
-import { BOOK, fenKey, groupKey, sidelinesFor } from "../course/repertoire.js";
+import { BOOK, fenKey, groupKey, lessonList, sidelinesFor } from "../course/repertoire.js";
 import { G } from "./state.js";
-import { lessonList } from "../ui/lesson.js";
 export function gFiltered() {
   return G.filter === "all"
     ? G.games

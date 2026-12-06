@@ -10,7 +10,7 @@ import { cancelDiagnosis, diagnose, whyHtml } from "./diagnosis.js";
 import { drillCorrect, drillWrong } from "./drills.js";
 import { lessonMoves, playStudentMove, studentToMove, wrongMove } from "./lesson.js";
 import { PNAME, pieceSvg } from "./pieces.js";
-import { checkEnd, engineMove } from "./play.js";
+import { checkEnd, engineMove, playOutcome } from "./play.js";
 import { esc, moveLabel } from "../util.js";
 export function initInteraction() {
   boardEl.addEventListener("click", function (ev) {
@@ -24,7 +24,7 @@ export function canMoveNow() {
   // is the whole point, lets you move from a position you have stepped back to
   if (reviewing()) return S.mode === "explore";
   if (S.mode === "explore") return true;
-  if (S.mode === "play") return S.pos.turn === (S.orient === "white" ? E.WHITE : E.BLACK);
+  if (S.mode === "play") return S.pos.turn === (S.playSide === "white" ? E.WHITE : E.BLACK) && !playOutcome();
   if (!S.lesson || S.finished) return false;
   if (S.phase === "side") return studentToMove() && S.drillStep < S.drillSeq.length;
   return studentToMove();
@@ -56,21 +56,43 @@ export function onSquare(sq) {
   }
   renderBoard();
 }
+/* The promotion picker. Clicking outside the four pieces, or Escape, puts
+   the pawn back: changing your mind is allowed until a piece is chosen. */
 export function askPromo(from, to) {
   const el = document.getElementById("promo");
+  const close = () => {
+    el.style.display = "none";
+    el.onclick = null;
+    document.removeEventListener("keydown", onKey);
+    S.sel = -1;
+    S.legal = [];
+    renderBoard();
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") close();
+  };
   el.style.display = "flex";
   el.innerHTML = "";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Promote the pawn");
   [5, 4, 3, 2].forEach(function (t) {
     const b = document.createElement("button");
     b.innerHTML = pieceSvg(t, boardPos().turn === E.WHITE);
     b.title = "Promote to " + PNAME[t];
-    b.onclick = function () {
-      el.style.display = "none";
+    b.setAttribute("aria-label", "Promote to " + PNAME[t]);
+    b.onclick = function (e) {
+      e.stopPropagation();
+      close();
       const m = boardPos().moveFromSquares(from, to, t);
       if (m) userMove(m);
     };
     el.appendChild(b);
   });
+  el.onclick = (e) => {
+    if (e.target === el) close();
+  };
+  document.addEventListener("keydown", onKey);
+  el.querySelector("button").focus();
 }
 export function userMove(m) {
   cancelDiagnosis(); // a new attempt supersedes whatever the engine was asked about

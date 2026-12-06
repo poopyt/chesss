@@ -97,10 +97,10 @@
           </div>
           <div class="board-col">
             <div class="board-frame">
-              <div class="board" id="board"></div>
+              <div class="board" id="board" role="group" aria-label="Chess board"></div>
               <div class="promo" id="promo" style="display: none"></div>
             </div>
-            <div class="coach" id="coach">
+            <div class="coach" id="coach" aria-live="polite">
               <div class="lbl"><span id="coachLbl">Welcome</span><span class="phase" id="coachPhase"></span></div>
               <div class="prev" id="coachPrev" style="display: none"></div>
               <p id="coachTxt">Pick an opening on the right to begin.</p>
@@ -119,14 +119,14 @@
           </div>
         </div>
         <div class="rail">
-          <div class="tabs" role="tablist">
-            <button id="tCourse" role="tab" aria-selected="true">Course</button>
-            <button id="tLine" role="tab" aria-selected="false">Line</button>
-            <button id="tIdeas" role="tab" aria-selected="false">Ideas</button>
-            <button id="tEng" role="tab" aria-selected="false">Engine</button>
-            <button id="tGames" role="tab" aria-selected="false">Games</button>
+          <div class="tabs" role="tablist" aria-label="Panels">
+            <button id="tCourse" role="tab" aria-selected="true" aria-controls="pane" tabindex="0">Course</button>
+            <button id="tLine" role="tab" aria-selected="false" aria-controls="pane" tabindex="-1">Line</button>
+            <button id="tIdeas" role="tab" aria-selected="false" aria-controls="pane" tabindex="-1">Ideas</button>
+            <button id="tEng" role="tab" aria-selected="false" aria-controls="pane" tabindex="-1">Engine</button>
+            <button id="tGames" role="tab" aria-selected="false" aria-controls="pane" tabindex="-1">Games</button>
           </div>
-          <div class="pane" id="pane"></div>
+          <div class="pane" id="pane" role="tabpanel" tabindex="0"></div>
         </div>
       </div>
       <footer>

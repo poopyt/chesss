@@ -240,7 +240,7 @@ export const BOOK = [
         eco: "C57",
         v: "∞",
         gist: "White sacrifices a knight on f7 to drag the black king to e6. Devastating at club level.",
-        moves: "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3 Ncb4 Qe4 c6 a3 Na6 d4 Nac7",
+        moves: "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3 Nb4 Qe4 c6 a3 Na6 d4 Nc7",
         notes: {
           9: "The critical mistake at club level. Recapturing with the knight walks into everything.",
           10: "The knight sacrifice. The king must take or Black is simply worse for nothing.",

@@ -4,26 +4,28 @@
 import * as E from "../engine/index.js";
 import { Analyzer, fmtCp, uciLineToSan, whiteCp } from "../analyzer.js";
 import { opOfLesson, prog, reviewQueue } from "../course/progress.js";
-import { BOOK, fenKey, groupIsOpen, groupKey, sidelinesFor } from "../course/repertoire.js";
+import { BOOK, fenKey, groupIsOpen, groupKey, lessonList, sidelinesFor } from "../course/repertoire.js";
 import { pane } from "../dom.js";
 import { G } from "../games/state.js";
 import { gClick, gCount, gCountTip, gPct, renderGames } from "../games/view.js";
 import { S } from "../state.js";
 import { Store } from "../store.js";
-import { doMove, enterReview, renderBoard, updateEval } from "./board.js";
+import { boardPos, doMove, renderBoard, reviewing } from "./board.js";
 import { setCoach } from "./coach.js";
-import { resumeLive, reviewCoach, setMode } from "./controls.js";
+import { reviewAt, setMode } from "./controls.js";
 import { showRefutation, whyHtml } from "./diagnosis.js";
 import { exploreCoach } from "./interaction.js";
-import { focusBoard, lessonList, lessonMoves, noteAt, startLesson, startOpening } from "./lesson.js";
+import { focusBoard, lessonMoves, noteAt, startLesson, startOpening } from "./lesson.js";
 import { persist } from "./session.js";
 import { esc, escMoves, moveLabel } from "../util.js";
+const TAB_IDS = { course: "tCourse", line: "tLine", ideas: "tIdeas", eng: "tEng", games: "tGames" };
 export function renderRail() {
-  ["tCourse", "tLine", "tIdeas", "tEng", "tGames"].forEach(function (id, i) {
-    document
-      .getElementById(id)
-      .setAttribute("aria-selected", S.tab === ["course", "line", "ideas", "eng", "games"][i] ? "true" : "false");
-  });
+  for (const [tab, id] of Object.entries(TAB_IDS)) {
+    const el = document.getElementById(id);
+    el.setAttribute("aria-selected", S.tab === tab ? "true" : "false");
+    el.tabIndex = S.tab === tab ? 0 : -1; // one tab stop for the strip; arrows move within it
+  }
+  pane.setAttribute("aria-labelledby", TAB_IDS[S.tab]);
   if (S.tab === "course") renderCourse();
   else if (S.tab === "line") renderLine();
   else if (S.tab === "ideas") renderIdeas();
@@ -298,13 +300,14 @@ export function renderLine() {
   }
   h += '<div class="h">Moves so far</div><div class="score">';
   if (!S.path.length) h += '<span class="empty">Starting position.</span>';
+  const shown = reviewing() ? S.review - 1 : S.path.length - 1;
   for (let i = 0; i < S.path.length; i++) {
     if (i % 2 === 0) h += '<span class="mn">' + (i / 2 + 1) + ".</span>";
     h +=
       '<button class="mv2" data-ply="' +
       (i + 1) +
       '"' +
-      (i === S.path.length - 1 ? ' aria-current="true"' : "") +
+      (i === shown ? ' aria-current="true"' : "") +
       ">" +
       esc(S.path[i].san) +
       "</button> ";
@@ -436,6 +439,11 @@ export function renderEngine() {
   // running for the old one would only block the queue behind it
   Analyzer.cancel(analyseJob);
   analyseJob = null;
+  // everything here is about the position on screen, which may be one the
+  // student has stepped back to
+  const P = boardPos();
+  const ply = reviewing() ? S.review : S.path.length;
+  const testing = S.mode === "course" && S.phase === "test" && !S.finished;
   let h = '<div class="h">Engine</div>';
   h +=
     '<div class="eng-row"><span class="k">Backend</span><span class="v">' +
@@ -448,23 +456,24 @@ export function renderEngine() {
   h += '<div class="eng-row"><span class="k">Eval (White)</span><span class="v">' + fmtCp(S.lastEval) + "</span></div>";
   h +=
     '<div class="eng-row"><span class="k">Side to move</span><span class="v">' +
-    (S.pos.turn === E.WHITE ? "White" : "Black") +
+    (P.turn === E.WHITE ? "White" : "Black") +
     "</span></div>";
-  h += '<div class="pv" style="font-size:10.5px">' + esc(S.pos.fen()) + "</div>";
-  h +=
-    '<div style="margin-top:14px"><button class="btn" id="bAnalyse">Analyse (depth 18)</button></div><div id="analysis"></div>';
+  h += '<div class="pv" style="font-size:10.5px">' + esc(P.fen()) + "</div>";
+  h += testing
+    ? '<p class="empty">Analysis is hidden during a test: it would give the answer away.</p>'
+    : '<div style="margin-top:14px"><button class="btn" id="bAnalyse">Analyse (depth 18)</button></div><div id="analysis"></div>';
   pane.innerHTML = h;
   const b = document.getElementById("bAnalyse");
   if (b)
     b.onclick = function () {
       const out = document.getElementById("analysis");
       out.innerHTML = '<div class="pv">calculating\u2026</div>';
-      const fen = S.pos.fen(),
-        turn = S.pos.turn;
+      const fen = P.fen(),
+        turn = P.turn;
       Analyzer.cancel(analyseJob);
       analyseJob = Analyzer.go(fen, { depth: Analyzer.isSF() ? 18 : 5 }, function (res) {
         const san = uciLineToSan(fen, res.pv && res.pv.length ? res.pv : [res.best], 10);
-        const start = S.path.length;
+        const start = ply;
         let txt = "";
         san.forEach(function (s, i) {
           const idx = start + i;
@@ -541,15 +550,8 @@ function onRailClick(ev) {
   // clicking a move in the list steps the board back to it, in any mode —
   // non-destructive, so Forward (or the panel button) returns to the game
   if (pl) {
-    const k = +pl.getAttribute("data-ply");
-    if (k >= S.path.length) resumeLive();
-    else {
-      enterReview(k);
-      renderBoard();
-      updateEval();
-      reviewCoach();
-      focusBoard();
-    }
+    reviewAt(+pl.getAttribute("data-ply"));
+    focusBoard();
     return;
   }
   const su = ev.target.closest("[data-setup]");

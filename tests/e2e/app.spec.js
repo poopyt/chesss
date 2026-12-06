@@ -91,3 +91,60 @@ test.describe("explore and play", () => {
     await expect(square(page, "e5").locator("svg.pc.b")).toHaveCount(1);
   });
 });
+
+test.describe("fixes", () => {
+  test("play: flipping the board does not change whose move it is", async ({ page }) => {
+    await open(page);
+    await page.locator("#mPlay").click();
+    await page.locator("#bFlip").click();
+    await move(page, "e2", "e4");
+    await expect(coachText(page)).toContainText("Engine played", { timeout: 20_000 });
+    await move(page, "d2", "d4");
+    await expect(square(page, "d4").locator("svg.pc.w")).toHaveCount(1);
+  });
+
+  test("a promotion can be called off", async ({ page }) => {
+    await open(page);
+    await page.locator("#mExplore").click();
+    for (const [a, b] of [
+      ["h2", "h4"],
+      ["g7", "g5"],
+      ["h4", "g5"],
+      ["g8", "f6"],
+      ["g5", "f6"],
+      ["h7", "h5"],
+      ["f6", "e7"],
+      ["a7", "a6"],
+    ]) {
+      await move(page, a, b);
+    }
+    await move(page, "e7", "f8");
+    await expect(page.locator("#promo")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#promo")).toBeHidden();
+    await expect(square(page, "e7").locator("svg.pc.w")).toHaveCount(1);
+    await move(page, "e7", "f8");
+    await page.locator('#promo button[aria-label="Promote to knight"]').click();
+    await expect(square(page, "f8").locator('svg[aria-label="white knight"]')).toHaveCount(1);
+  });
+
+  test("the Engine tab does not give a test away", async ({ page }) => {
+    await seedProgress(page, { "it-pianissimo": { learn: true } });
+    await open(page);
+    await page.locator('.pick[data-op="italian"]').click();
+    await expect(page.locator("#coachPhase")).toContainText("TEST");
+    await page.locator("#tEng").click();
+    await expect(page.locator("#pane")).toContainText("hidden during a test");
+    await expect(page.locator("#bAnalyse")).toHaveCount(0);
+  });
+
+  test("the tab strip works from the keyboard", async ({ page }) => {
+    await open(page);
+    await page.locator("#tCourse").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("#tLine")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#tLine")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(page.locator("#tGames")).toHaveAttribute("aria-selected", "true");
+  });
+});

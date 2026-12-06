@@ -330,3 +330,37 @@ export function uciLineToSan(fen, ucis, max) {
   }
   return out;
 }
+
+const MATE_SCORE = 90000;
+const clampCp = (cp) => Math.max(-1000, Math.min(1000, cp));
+
+/** Winning chances, 0..100, for a side whose score is `cp` (the logistic curve
+    lichess fits to rated games). Mate scores are 0 or 100. */
+export function winPct(cp) {
+  if (cp >= MATE_SCORE) return 100;
+  if (cp <= -MATE_SCORE) return 0;
+  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+}
+
+/**
+ * What a move cost the player who made it, from the engine's scores (White's
+ * point of view) before and after it.
+ *   cp    - centipawns lost, with each score capped at ±10 pawns so a mate
+ *           does not read as a thousand pawns
+ *   pct   - winning chances lost, 0..100: the fair measure across positions
+ *           (dropping two pawns matters when level, hardly at all when lost)
+ *   mate  - "allows" a forced mate, "misses" one, or null
+ */
+export function moveLoss(beforeWhite, afterWhite, moverIsWhite) {
+  const sign = moverIsWhite ? 1 : -1;
+  const b = beforeWhite * sign;
+  const a = afterWhite * sign;
+  let mate = null;
+  if (a <= -MATE_SCORE && b > -MATE_SCORE) mate = "allows";
+  else if (b >= MATE_SCORE && a < MATE_SCORE) mate = "misses";
+  return {
+    cp: Math.max(0, Math.round(clampCp(b) - clampCp(a))),
+    pct: Math.max(0, winPct(b) - winPct(a)),
+    mate,
+  };
+}
