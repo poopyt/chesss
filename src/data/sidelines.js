@@ -247,6 +247,139 @@ export const SIDELINES = {
         "10.h3 is the main line: it stops ...Bg4 and leaves the g2 bishop's diagonal open, so e4 stays defended twice.",
     },
   ],
+  d6: [
+    {
+      id: "ignoring-the-attack-on-the-f3-knight",
+      name: "Ignoring the attack on the f3 knight",
+      kind: "forced",
+      pre: "d4 d6 c4 e5 Nf3 e4",
+      bad: "Nc3",
+      why: "The commonest way to lose to the Rat. 3...e4 attacks the knight, and the natural developing moves all ignore it: 4.Nc3, 4.e3, 4.Bf4, 4.Bd2 and 4.Nbd2 each leave it to be taken. Only the pawns can recapture on f3, so White is simply a piece down for a pawn.",
+      pun: "exf3",
+      best: "Ng5",
+      bestWhy:
+        "The knight has to move: 4.Ng5, the main line, or 4.Nfd2. From either square it attacks e4 in return, and Black has to hold the pawn with ...f5.",
+    },
+
+    {
+      id: "shutting-in-the-bishop-that-guards-g5",
+      name: "Shutting in the bishop that guards g5",
+      kind: "forced",
+      pre: "d4 d6 c4 e5 Nf3 e4 Ng5 f5 Nc3 c6",
+      bad: "e3",
+      why: "The knight on g5 is defended only by the bishop on c1, and since ...f5 the black queen's diagonal d8–g5 is open. The most natural move on the board, 6.e3, blocks the bishop's diagonal, and the knight simply falls. 5.e3 a move earlier loses it in exactly the same way.",
+      pun: "Qxg5",
+      best: "Nh3",
+      bestWhy:
+        "6.Nh3, heading for f4, is the main line. As long as the knight stays on g5, the c1 bishop has to keep guarding it.",
+    },
+
+    {
+      id: "forgetting-to-take-back-on-d4",
+      name: "Forgetting to take back on d4",
+      kind: "forced",
+      pre: "d4 d6 c4 e5 Nc3 exd4",
+      bad: "Nf3",
+      why: "White develops as if the pawn on d4 will always be there to recapture. But it is not just a pawn: it attacks the knight on c3, and 4...dxc3 wins a piece. 4.e3 and 4.Bf4 lose the knight the same way. Whenever ...exd4 comes in the Rat, look first at what the pawn on d4 attacks.",
+      pun: "dxc3",
+      best: "Qxd4",
+      bestWhy: "4.Qxd4, recapturing at once. Black then gains time with 4...Nc6 or 4...Nf6.",
+    },
+
+    {
+      id: "the-rat-against-2-nf3",
+      name: "The Rat against 2.Nf3",
+      kind: "inaccuracy",
+      pre: "d4 d6 Nf3",
+      bad: "e5",
+      why: "Against 2.c4 and 2.g3, 2...e5 is the Rat. Against 2.Nf3 it is a gambit nobody needs: the knight already hits e5, so after 3.dxe5 dxe5 4.Qxd8+ Kxd8 5.Nxe5 Black is simply a pawn down. The Rat only works while d4 is the pawn it attacks and nothing else is aimed at e5.",
+      caveat:
+        "Stockfish 19 rates 2...e5 as costing about a pawn: Black can play 3...Nc6 or 3...Nd7 for some development, but it is still a pawn.",
+      pun: "dxe5 dxe5 Qxd8+ Kxd8 Nxe5",
+      best: "Nf6",
+      bestWhy:
+        "2...Nf6 keeps the Old Indian, the King's Indian and the Pirc all available. 2...Bg4, the Wade, is the other option.",
+    },
+
+    {
+      id: "the-rat-against-the-london",
+      name: "The Rat against the London",
+      kind: "inaccuracy",
+      pre: "d4 d6 Bf4",
+      bad: "e5",
+      why: "The same mistake with the bishop: it is already aimed at e5, so 3.dxe5 dxe5 4.Qxd8+ Kxd8 5.Bxe5 wins a pawn, and the bishop stands beautifully on e5 as well.",
+      caveat:
+        "Stockfish 19 rates 2...e5 as costing almost a pawn: 3...Nc6 gives Black a little activity in return, but nothing like enough.",
+      pun: "dxe5 dxe5 Qxd8+ Kxd8 Bxe5",
+      best: "Nf6",
+      bestWhy:
+        "2...Nf6 and the King's Indian set-up, then ...c5 and ...Qb6 against the b2 pawn the bishop has left behind.",
+    },
+
+    {
+      id: "recapturing-on-d4-with-the-knight",
+      name: "Recapturing on d4 with the knight",
+      kind: "forced",
+      pre: "d4 d6 Bf4 Nf6 e3 g6 Nf3 Bg7 h3 O-O Be2 c5 c3 Qb6 Qc1 cxd4",
+      bad: "Nxd4",
+      why: "Taking back with a piece looks like the developing move, but the knight lands on d4 right beside the bishop on f4, one square either side of e5. 9...e5 forks them: the bishop steps aside and the knight is lost.",
+      pun: "e5",
+      best: "exd4",
+      bestWhy:
+        "9.exd4, as in the lesson. Black still plays ...e5, but against a pawn on d4 it is a lever rather than a fork, and the game stays level.",
+    },
+
+    {
+      id: "breaking-the-pin-with-nxe5",
+      name: "Breaking the pin with Nxe5",
+      kind: "forced",
+      pre: "d4 d6 Nf3 Bg4 c4 Nd7 Nc3 e5 e3 c6 h3 Bh5",
+      bad: "Nxe5",
+      why: "The Wade's oldest trick. The e5 pawn looks loose, but the f3 knight was pinned: once it leaves, the bishop on h5 takes the queen on d1. After 7...Bxd1 8.Nxd7 Qxd7 9.Nxd1 White has two minor pieces for the queen.",
+      pun: "Bxd1",
+      best: "Be2",
+      bestWhy:
+        "7.Be2, unpinning first. The lesson's 7.Be2 Ngf6 8.O-O Be7 is the main line, and only then does the e5 pawn become a real question.",
+    },
+
+    {
+      id: "leaving-the-bishop-on-g5",
+      name: "Leaving the bishop on g5",
+      kind: "forced",
+      pre: "d4 d6 Nf3 Nf6 Bg5 g6 Nbd2 Bg7 e4 O-O c3 h6",
+      bad: "Bd3",
+      why: "6...h6 attacks the Torre bishop, and the natural developing moves 7.Bd3 and 7.Be2 simply ignore it. After 7...hxg5 8.Nxg5 White has won a pawn back for the bishop, which leaves Black a piece for a pawn up.",
+      pun: "hxg5",
+      best: "Bh4",
+      bestWhy: "7.Bh4 keeps the pin on f6. 7.Bxf6 is also fine, giving up the bishop pair to keep the centre solid.",
+    },
+
+    {
+      id: "taking-on-e5-and-dropping-d4",
+      name: "Taking on e5 and dropping d4",
+      kind: "forced",
+      pre: "d4 d6 e4 Nf6 Nc3 g6 f4 Bg7 Nf3 O-O Bd3 Nc6 O-O e5 fxe5 dxe5",
+      bad: "Nxe5",
+      why: "The f3 knight was the only piece guarding d4, and with the f-pawn gone the g1–a7 diagonal is open. 9.Nxe5 takes a pawn but drops one back with check: 9...Qxd4+ 10.Kh1 Nxe5, and the knight on e5 is lost.",
+      pun: "Qxd4+",
+      best: "d5",
+      bestWhy:
+        "9.d5, as in the lesson, gaining space with tempo on the c6 knight. 9...Nd4 then plants the knight in the centre, and Black has active play.",
+    },
+
+    {
+      id: "kicking-the-knight-with-f3",
+      name: "Kicking the knight with f3",
+      kind: "forced",
+      pre: "d4 d6 e4 Nf6 Bd3 e5 c3 d5 dxe5 Nxe4",
+      bad: "f3",
+      why: "6.f3 attacks the knight on e4 and opens the diagonal from h4 to e1 at the same time. 6...Qh4+ follows: 7.Kf1 and 7.Ke2 run into 7...Qf2 mate, and 7.g3 Nxg3 8.hxg3 Qxh1 wins a rook.",
+      pun: "Qh4+",
+      best: "Nf3",
+      bestWhy:
+        "6.Nf3, developing and covering h4. Black retreats with 6...Nc5, hitting the bishop on d3, and follows with ...Bg4.",
+    },
+  ],
   "italian-black": [
     {
       id: "4-ng5-the-move-that-hangs-a-knight",
