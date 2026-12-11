@@ -121,6 +121,68 @@ export const GROUPS = {
       },
     ],
   },
+  d6: {
+    by: "White's second move, then your system",
+    groups: [
+      {
+        fam: "2.c4",
+        at: "d4 d6 c4 e5",
+        name: "English Rat",
+        next: ["Nf3", "dxe5", "d5", "Nc3", "e4", "e3"],
+        gist: "Hit d4 at once and make White decide. Against 3.Nf3 push ...e4 and hold it with ...f5; against 3.dxe5 the queenless middlegame is fine for Black; against 3.d5 play ...f5 straight away.",
+      },
+      {
+        fam: "2.c4",
+        at: "d4 d6 c4 Nf6",
+        name: "Old Indian & King's Indian",
+        gist: "Keep both Indians in hand. 3.Nc3 e5 is the Old Indian; 3...g6 and 4.e4 Bg7 is the King's Indian, where the King's Indian course takes over.",
+      },
+      {
+        fam: "2.Nf3",
+        at: "d4 d6 Nf3 Nf6",
+        name: "2...Nf6",
+        next: ["c4", "Bg5", "g3"],
+        gist: "Not 2...e5?, which drops a pawn. 2...Nf6 gives the Old Indian after 3.c4, and King's Indian set-ups against the Torre and the fianchetto.",
+      },
+      {
+        fam: "2.Nf3",
+        at: "d4 d6 Nf3 Bg4",
+        name: "Wade Defence",
+        gist: "Pin first. Against c4 play an Old Indian with ...Nd7 and ...e5; against e4 a French with ...e6 and ...d5. A surprise weapon: Stockfish gives White a little more here than in the main lines.",
+      },
+      {
+        fam: "2.e4",
+        at: "d4 d6 e4",
+        name: "Pirc Defence",
+        next: ["Nf6"],
+        gist: "The one second move 1...d6 allows that 1...Nf6 does not. Play the Pirc: the King's Indian bishop and the same breaks, ...e5 and ...c5.",
+      },
+      {
+        fam: "White's other second moves",
+        at: "d4 d6 Nc3",
+        name: "2.Nc3",
+        gist: "3.e4 g6 is a Pirc. Against the 3.Bg5 pin, ...Nbd7 and a Philidor centre with ...e5.",
+      },
+      {
+        fam: "White's other second moves",
+        at: "d4 d6 Bf4",
+        name: "London System",
+        gist: "Not 2...e5?: the bishop hits e5. Play the King's Indian set-up, then ...c5 and ...Qb6 against the b2 pawn the bishop left behind.",
+      },
+      {
+        fam: "White's other second moves",
+        at: "d4 d6 Bg5",
+        name: "2.Bg5",
+        gist: "There is nothing to pin. Kick the bishop with ...h6 and ...g5 and trade it off with ...Nh5.",
+      },
+      {
+        fam: "White's other second moves",
+        at: "d4 d6 g3",
+        name: "2.g3",
+        gist: "The Rat works again: 2...e5, and against 3.Nf3 push ...e4 and back it with ...d5.",
+      },
+    ],
+  },
   "italian-black": {
     by: "White's fourth move",
     groups: [

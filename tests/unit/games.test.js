@@ -311,7 +311,7 @@ describe("openings to add to the course", () => {
     expect(text).toContain("In 11 of them (35%) the course had no move for me to play.");
     expect(text).toContain("As White:\n- Sicilian Defense (1.e4 c5): 5 games, scored 30%; my opponents' choice.");
     expect(text).toContain(
-      "- Queen's Pawn Game (1.d4 d5): 5 games, scored 30%; my own move, the course plays 1...Nf6. " +
+      "- Queen's Pawn Game (1.d4 d5): 5 games, scored 30%; my own move, the course plays 1...Nf6 or 1...d6. " +
         "Went into Queen's Gambit Declined (4), Semi-Slav Defense (1).",
     );
     expect(text).not.toContain("French"); // one game is not a pattern

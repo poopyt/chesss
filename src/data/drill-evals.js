@@ -2,6 +2,16 @@
    (Stockfish 19 Lite WASM, depth 18). Scores are centipawns from the student's side, mates as
    ±(20000 - plies). Generated: do not edit by hand. */
 export const DRILL_EVALS = {
+  "d6:breaking-the-pin-with-nxe5": {"h":"20c602e3","type":"punish","ok":true,"book":-53,"after":668,"end":622},
+  "d6:forgetting-to-take-back-on-d4": {"h":"3c6ae834","type":"punish","ok":true,"book":-18,"after":632,"end":593},
+  "d6:ignoring-the-attack-on-the-f3-knight": {"h":"07f3424a","type":"punish","ok":true,"book":-19,"after":361,"end":310},
+  "d6:kicking-the-knight-with-f3": {"h":"52185f66","type":"punish","ok":true,"book":-51,"after":460,"end":441},
+  "d6:leaving-the-bishop-on-g5": {"h":"b1c6899c","type":"punish","ok":true,"book":-15,"after":463,"end":445},
+  "d6:recapturing-on-d4-with-the-knight": {"h":"c8022825","type":"punish","ok":true,"book":1,"after":442,"end":442},
+  "d6:shutting-in-the-bishop-that-guards-g5": {"h":"89edac05","type":"punish","ok":true,"book":-11,"after":549,"end":523},
+  "d6:taking-on-e5-and-dropping-d4": {"h":"44db9306","type":"punish","ok":true,"book":-43,"after":608,"end":600},
+  "d6:the-rat-against-2-nf3": {"h":"e105b495","type":"avoid","ok":false,"book":-44,"after":-149,"end":-245,"safe":["Nf6","d5","g6"],"problems":["the trap costs only 105"]},
+  "d6:the-rat-against-the-london": {"h":"37e27982","type":"avoid","ok":false,"book":-21,"after":-101,"end":-150,"safe":["c5","Nf6","Nc6"],"problems":["the trap costs only 80"]},
   "e5-answers:developing-into-bxd4-in-the-scotch": {"h":"9182c1bf","type":"punish","ok":false,"book":-43,"after":570,"end":566,"also":{"Bxd4 Qh5":["Qe7","Ne5"]},"problems":["no move needs precision"]},
   "e5-answers:grabbing-e5-in-the-four-knights": {"h":"e06f73d2","type":"punish","ok":true,"book":-19,"after":310,"end":306,"also":{"":["Bxc3"],"Nxe5 f4":["Bxc3"]}},
   "e5-answers:mate-in-one-in-the-vienna": {"h":"0d789e99","type":"avoid","ok":true,"book":-13,"after":-19999,"end":-20000,"safe":["Nd6"]},
